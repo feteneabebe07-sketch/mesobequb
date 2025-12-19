@@ -1,0 +1,4649 @@
+
+
+
+<!DOCTYPE html>
+{% load static %}
+{% load humanize %}
+{% load equb_filters %}
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Equbs Management - Zemen Equb Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style> * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #e2e8f0;
+            overflow-x: hidden;
+            transition: all 0.3s ease;
+        }
+/* For the select all checkbox indeterminate state */
+input[type="checkbox"]:indeterminate {
+    background-color: #3b82f6;
+    border-color: #3b82f6;
+}
+        body.light-mode {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            color: #1e293b;
+        }
+
+        /* Animated Background */
+        .animated-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .animated-bg::before {
+            content: '';
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(99, 209, 47, 0.1) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: moveGrid 20s linear infinite;
+        }
+
+        @keyframes moveGrid {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(50px, 50px); }
+        }
+
+        .floating-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(60px);
+            opacity: 0.3;
+            animation: float 15s ease-in-out infinite;
+        }
+
+        .orb-1 {
+            width: 300px;
+            height: 300px;
+            background: #63d12f;
+            top: 10%;
+            left: 20%;
+            animation-delay: 0s;
+        }
+
+        .orb-2 {
+            width: 250px;
+            height: 250px;
+            background: #49b11f;
+            bottom: 20%;
+            right: 15%;
+            animation-delay: 5s;
+        }
+
+        .orb-3 {
+            width: 200px;
+            height: 200px;
+            background: #63d12f;
+            top: 50%;
+            left: 50%;
+            animation-delay: 10s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(30px, -30px) scale(1.1); }
+            66% { transform: translate(-20px, 20px) scale(0.9); }
+        }
+
+        /* Glassmorphism Cards */
+        .glass-card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(99, 209, 47, 0.2);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        body.light-mode .glass-card {
+            background: rgba(255, 255, 255, 0.8);
+            border: 1px solid rgba(73, 177, 31, 0.2);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .glass-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(99, 209, 47, 0.3);
+        }
+
+        /* Sidebar Styles */
+        .sidebar {
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(99, 209, 47, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        body.light-mode .sidebar {
+            background: rgba(255, 255, 255, 0.95);
+            border-right: 1px solid rgba(73, 177, 31, 0.2);
+        }
+
+        .sidebar-link {
+            position: relative;
+            padding: 12px 20px;
+            margin: 5px 10px;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            overflow: hidden;
+        }
+
+        .sidebar-link::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 0;
+            height: 100%;
+            background: linear-gradient(90deg, #63d12f, #49b11f);
+            transition: width 0.3s ease;
+            z-index: -1;
+        }
+
+        .sidebar-link:hover::before,
+        .sidebar-link.active::before {
+            width: 100%;
+        }
+
+        .sidebar-link:hover,
+        .sidebar-link.active {
+            color: white;
+            transform: translateX(5px);
+        }
+
+        /* Stats Card Animation */
+        .stat-card {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(99, 209, 47, 0.1), transparent);
+            transform: rotate(45deg);
+            animation: shimmer 3s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(30, 41, 59, 0.3);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #63d12f, #49b11f);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(180deg, #49b11f, #63d12f);
+        }
+
+        /* Toggle Switch */
+        .toggle-switch {
+            position: relative;
+            width: 60px;
+            height: 30px;
+            background: rgba(99, 209, 47, 0.3);
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .toggle-switch::before {
+            content: '';
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            background: #63d12f;
+            border-radius: 50%;
+            top: 3px;
+            left: 3px;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        body.light-mode .toggle-switch::before {
+            left: 33px;
+            background: #49b11f;
+        }
+
+        /* Table Styles */
+        .custom-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 8px;
+        }
+
+        .custom-table thead tr {
+            background: rgba(99, 209, 47, 0.1);
+        }
+
+        .custom-table tbody tr {
+            background: rgba(30, 41, 59, 0.5);
+            transition: all 0.3s ease;
+        }
+
+        body.light-mode .custom-table tbody tr {
+            background: rgba(255, 255, 255, 0.7);
+        }
+
+        .custom-table tbody tr:hover {
+            background: rgba(99, 209, 47, 0.2);
+            transform: scale(1.01);
+        }
+
+        .custom-table th,
+        .custom-table td {
+            padding: 15px;
+            text-align: left;
+        }
+
+        .custom-table th:first-child,
+        .custom-table td:first-child {
+            border-radius: 12px 0 0 12px;
+        }
+
+        .custom-table th:last-child,
+        .custom-table td:last-child {
+            border-radius: 0 12px 12px 0;
+        }
+
+        /* Badge Styles */
+        .badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-block;
+        }
+
+        .badge-success {
+            background: rgba(99, 209, 47, 0.2);
+            color: #63d12f;
+            border: 1px solid #63d12f;
+        }
+
+        .badge-warning {
+            background: rgba(251, 191, 36, 0.2);
+            color: #fbbf24;
+            border: 1px solid #fbbf24;
+        }
+
+        .badge-danger {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+            border: 1px solid #ef4444;
+        }
+
+        .badge-info {
+            background: rgba(59, 130, 246, 0.2);
+            color: #3b82f6;
+            border: 1px solid #3b82f6;
+        }
+
+        .badge-secondary {
+            background: rgba(148, 163, 184, 0.2);
+            color: #94a3b8;
+            border: 1px solid #94a3b8;
+        }
+
+        /* Button Styles */
+        .btn-primary {
+            background: linear-gradient(135deg, #63d12f, #49b11f);
+            color: white;
+            padding: 10px 24px;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(99, 209, 47, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 209, 47, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(99, 209, 47, 0.1);
+            color: #63d12f;
+            padding: 10px 24px;
+            border-radius: 12px;
+            border: 1px solid #63d12f;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(99, 209, 47, 0.2);
+            transform: translateY(-2px);
+        }
+
+        /* Chart Container */
+        .chart-container {
+            position: relative;
+            height: 300px;
+            padding: 20px;
+        }
+
+        /* Notification Dot */
+        .notification-dot {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            width: 12px;
+            height: 12px;
+            background: #ef4444;
+            border-radius: 50%;
+            border: 2px solid #0f172a;
+            animation: pulse 2s infinite;
+        }
+
+        body.light-mode .notification-dot {
+            border-color: white;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.8; }
+        }
+
+        /* Loading Animation */
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(99, 209, 47, 0.2);
+            border-top-color: #63d12f;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                position: fixed;
+                z-index: 1000;
+                height: 100vh;
+            }
+
+            .sidebar.active {
+                transform: translateX(0);
+            }
+
+            .main-content {
+                margin-left: 0 !important;
+            }
+        }
+
+        /* Progress Bar */
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(99, 209, 47, 0.2);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #63d12f, #49b11f);
+            border-radius: 10px;
+            transition: width 1s ease;
+            animation: progressShine 2s infinite;
+        }
+
+        @keyframes progressShine {
+            0% { background-position: -200px 0; }
+            100% { background-position: 200px 0; }
+        }
+
+        /* Icon Pulse */
+        .icon-pulse {
+            animation: iconPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes iconPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        /* Gradient Text */
+        .gradient-text {
+            background: linear-gradient(135deg, #63d12f, #49b11f);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Card Hover Effect */
+        .hover-lift {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .hover-lift:hover {
+            transform: translateY(-8px) scale(1.02);
+        }
+
+        /* Dropdown Menu */
+        .dropdown-menu {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            background: rgba(30, 41, 59, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(99, 209, 47, 0.2);
+            border-radius: 12px;
+            padding: 10px;
+            min-width: 200px;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-10px);
+            transition: all 0.3s ease;
+            z-index: 100;
+        }
+
+        body.light-mode .dropdown-menu {
+            background: rgba(255, 255, 255, 0.95);
+        }
+
+        .dropdown:hover .dropdown-menu {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        .dropdown-item {
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .dropdown-item:hover {
+            background: rgba(99, 209, 47, 0.2);
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+
+        /* Modal Form Styles */
+.modal-content .filter-item {
+    margin-bottom: 1rem;
+}
+
+.modal-content .filter-item label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+    font-size: 0.875rem;
+    color: #e2e8f0;
+}
+
+body.light-mode .modal-content .filter-item label {
+    color: #1e293b;
+}
+
+.modal-content .filter-item input[type="text"],
+.modal-content .filter-item input[type="number"],
+.modal-content .filter-item input[type="datetime-local"] {
+    width: 100%;
+    padding: 0.75rem;
+    border-radius: 0.5rem;
+    background: rgba(30, 41, 59, 0.8);
+    border: 1px solid rgba(99, 209, 47, 0.3);
+    color: #e2e8f0;
+    font-size: 0.875rem;
+    transition: all 0.3s ease;
+}
+/* Logo upload styling */
+.logo-upload-area {
+    transition: all 0.3s ease;
+}
+
+.logo-upload-area:hover {
+    border-color: #10b981;
+    background-color: rgba(16, 185, 129, 0.05);
+}
+
+/* File input styling */
+input[type="file"] {
+    cursor: pointer;
+}
+
+/* Preview image styling */
+#logoPreview {
+    transition: opacity 0.3s ease;
+}
+
+#logoPreview.loading {
+    opacity: 0.6;
+}
+
+/* Remove button styling */
+#removeLogoBtn {
+    transition: all 0.3s ease;
+}
+
+#removeLogoBtn:hover {
+    transform: translateY(-1px);
+}
+body.light-mode .modal-content .filter-item input[type="text"],
+body.light-mode .modal-content .filter-item input[type="number"],
+body.light-mode .modal-content .filter-item input[type="datetime-local"] {
+    background: rgba(255, 255, 255, 0.9);
+    color: #1e293b;
+    border: 1px solid rgba(73, 177, 31, 0.3);
+}
+
+.modal-content .filter-item input:focus {
+    outline: none;
+    border-color: #63d12f;
+    box-shadow: 0 0 0 2px rgba(99, 209, 47, 0.2);
+}
+
+.modal-content .filter-item input::placeholder {
+    color: #94a3b8;
+    opacity: 0.7;
+}
+
+body.light-mode .modal-content .filter-item input::placeholder {
+    color: #64748b;
+}
+
+/* Checkbox Styles */
+.modal-content .filter-item input[type="checkbox"] {
+    width: 1.125rem;
+    height: 1.125rem;
+    border-radius: 0.25rem;
+    background: rgba(30, 41, 59, 0.8);
+    border: 1px solid rgba(99, 209, 47, 0.3);
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+body.light-mode .modal-content .filter-item input[type="checkbox"] {
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid rgba(73, 177, 31, 0.3);
+}
+
+.modal-content .filter-item input[type="checkbox"]:checked {
+    background: #63d12f;
+    border-color: #63d12f;
+}
+
+.modal-content .filter-item input[type="checkbox"]:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(99, 209, 47, 0.2);
+}
+
+/* Form Helper Text */
+.modal-content .filter-item .helper-text {
+    font-size: 0.75rem;
+    color: #94a3b8;
+    margin-top: 0.25rem;
+    line-height: 1.4;
+}
+
+body.light-mode .modal-content .filter-item .helper-text {
+    color: #64748b;
+}
+
+/* Modal Form Layout */
+.modal-content form {
+    max-height: 70vh;
+    overflow-y: auto;
+    padding-right: 0.5rem;
+}
+
+/* Custom Scrollbar for Modal Forms */
+.modal-content form::-webkit-scrollbar {
+    width: 6px;
+}
+
+.modal-content form::-webkit-scrollbar-track {
+    background: rgba(30, 41, 59, 0.3);
+    border-radius: 3px;
+}
+
+.modal-content form::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, #63d12f, #49b11f);
+    border-radius: 3px;
+}
+
+.modal-content form::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, #49b11f, #63d12f);
+}
+
+/* Modal Header Styles */
+.modal-content .glass-card h3 {
+    background: linear-gradient(135deg, #63d12f, #49b11f);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+/* Close Button Styles */
+.modal-content .close-modal {
+    transition: all 0.3s ease;
+    cursor: pointer;
+    padding: 0.25rem;
+    border-radius: 0.375rem;
+}
+
+.modal-content .close-modal:hover {
+    background: rgba(99, 209, 47, 0.1);
+    transform: scale(1.1);
+}
+
+/* Form Action Buttons */
+.modal-content .flex.justify-end.space-x-3 {
+    border-top: 1px solid rgba(99, 209, 47, 0.2);
+    padding-top: 1.5rem;
+    margin-top: 1rem;
+}
+
+/* Responsive Modal Styles */
+@media (max-width: 768px) {
+    .modal-content {
+        width: 95%;
+        margin: 1rem;
+    }
+    
+    .modal-content .glass-card {
+        padding: 1rem;
+    }
+    
+    .modal-content .flex.justify-end.space-x-3 {
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+    
+    .modal-content .flex.justify-end.space-x-3 button {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+/* Focus States for Accessibility */
+.modal-content button:focus {
+    outline: 2px solid #63d12f;
+    outline-offset: 2px;
+}
+
+.modal-content input:focus,
+.modal-content select:focus {
+    outline: 2px solid #63d12f;
+    outline-offset: 0;
+}
+
+/* Loading State for Submit Buttons */
+.modal-content button[type="submit"]:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none !important;
+}
+
+/* Success State Animation */
+@keyframes successPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+}
+
+.modal-content button[type="submit"].success {
+    animation: successPulse 0.6s ease-in-out;
+}
+
+/* Error State */
+.modal-content .error-message {
+    color: #ef4444;
+    font-size: 0.75rem;
+    margin-top: 0.25rem;
+    display: none;
+}
+
+.modal-content .filter-item.error input {
+    border-color: #ef4444;
+}
+
+.modal-content .filter-item.error .error-message {
+    display: block;
+}
+
+/* Required Field Indicator */
+.modal-content .filter-item label:after {
+    content: " *";
+    color: #ef4444;
+    opacity: 0;
+}
+
+.modal-content .filter-item label[for]:after {
+    opacity: 1;
+}
+
+/* Icon Preview for Category Modal */
+#categoryIconPreview {
+    font-size: 1.5rem;
+    margin-top: 0.5rem;
+    color: #63d12f;
+    text-align: center;
+    padding: 0.5rem;
+    background: rgba(99, 209, 47, 0.1);
+    border-radius: 0.5rem;
+    border: 1px solid rgba(99, 209, 47, 0.2);
+}
+
+/* Organization Code Preview */
+#organizationCodePreview {
+    font-family: monospace;
+    background: rgba(30, 41, 59, 0.5);
+    padding: 0.5rem;
+    border-radius: 0.25rem;
+    margin-top: 0.25rem;
+    font-size: 0.875rem;
+    color: #63d12f;
+}
+
+body.light-mode #organizationCodePreview {
+    background: rgba(255, 255, 255, 0.7);
+}
+        .modal-content {
+            width: 90%;
+            max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+            transform: translateY(20px);
+            transition: transform 0.3s ease;
+        }
+
+        .modal-overlay.active .modal-content {
+            transform: translateY(0);
+        }
+
+        /* Filter Styles */
+        .filter-section {
+            background: rgba(30, 41, 59, 0.5);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        body.light-mode .filter-section {
+            background: rgba(255, 255, 255, 0.7);
+        }
+
+        .filter-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 10px;
+        }
+
+        .filter-item {
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .filter-item label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .filter-item input,
+        .filter-item select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid rgba(99, 209, 47, 0.3);
+            color: #e2e8f0;
+            font-size: 14px;
+        }
+
+        body.light-mode .filter-item input,
+        body.light-mode .filter-item select {
+            background: rgba(255, 255, 255, 0.8);
+            color: #1e293b;
+            border: 1px solid rgba(73, 177, 31, 0.3);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        /* Member Progress */
+        .member-progress {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .member-count {
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .mini-progress {
+            flex: 1;
+            height: 6px;
+            background: rgba(99, 209, 47, 0.2);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .mini-progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #63d12f, #49b11f);
+            border-radius: 3px;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #e2e8f0;
+            overflow-x: hidden;
+            transition: all 0.3s ease;
+        }
+
+        body.light-mode {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            color: #1e293b;
+        }
+
+        /* ... (all other CSS styles remain exactly the same) ... */
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .loading-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+/* Add to your CSS file */
+.btn-info {
+    background: linear-gradient(135deg, #0ea5e9, #0284c7);
+    color: white;
+    border: none;
+    border-radius: 0.5rem;
+    padding: 0.5rem 1rem;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.btn-info:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(14, 165, 233, 0.3);
+}
+/* Enhanced Search and Dropdown Styles */
+.search-result-item {
+    padding: 0.75rem 1rem;
+    cursor: pointer;
+    border-bottom: 1px solid rgba(75, 85, 99, 0.3);
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.search-result-item:hover {
+    background: linear-gradient(135deg, rgba(34, 197, 94, 0.1), rgba(21, 128, 61, 0.1));
+    border-left: 3px solid #22c55e;
+}
+
+.search-result-item:last-child {
+    border-bottom: none;
+}
+
+.search-result-item.selected {
+    background: linear-gradient(135deg, rgba(34, 197, 94, 0.2), rgba(21, 128, 61, 0.2));
+    border-left: 3px solid #22c55e;
+}
+
+.user-avatar {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 0.875rem;
+}
+
+.selected-user-badge {
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    color: white;
+    padding: 0.5rem 0.75rem;
+    border-radius: 1.5rem;
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.selected-user-badge .remove-user {
+    margin-left: 0.5rem;
+    cursor: pointer;
+    opacity: 0.8;
+    transition: opacity 0.2s;
+}
+
+.selected-user-badge .remove-user:hover {
+    opacity: 1;
+}
+
+.no-results {
+    padding: 2rem 1rem;
+    text-align: center;
+    color: #9ca3af;
+}
+
+.no-results i {
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+    opacity: 0.5;
+}
+
+.search-stats {
+    padding: 0.5rem 1rem;
+    background: rgba(75, 85, 99, 0.3);
+    border-bottom: 1px solid rgba(75, 85, 99, 0.5);
+    font-size: 0.75rem;
+    color: #9ca3af;
+}
+.btn-info:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 12px 20px;
+            border-radius: 8px;
+            background: #1e293b;
+            border: 1px solid #63d12f;
+            color: white;
+            z-index: 1000;
+            transform: translateX(100%);
+            transition: transform 0.3s ease;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .toast.success {
+            border-color: #63d12f;
+        }
+
+        .toast.error {
+            border-color: #ef4444;
+        }
+
+        .toast.warning {
+            border-color: #f59e0b;
+        }</style>
+
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner"></div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div class="toast" id="toast"></div>
+
+    <!-- Animated Background -->
+    <div class="animated-bg">
+        <div class="floating-orb orb-1"></div>
+        <div class="floating-orb orb-2"></div>
+        <div class="floating-orb orb-3"></div>
+    </div>
+
+    <!-- Mobile Menu Toggle -->
+    <button id="mobileMenuBtn" class="fixed top-4 left-4 z-50 md:hidden glass-card p-3 rounded-lg">
+        <i class="fas fa-bars text-xl"></i>
+    </button>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar fixed left-0 top-0 h-screen w-64 overflow-y-auto z-40">
+        <div class="p-6">
+            <!-- Logo -->
+            <div class="flex items-center space-x-3 mb-8">
+                <div class="w-12 h-12 bg-gradient-to-br from-green-400 to-green-600 rounded-xl flex items-center justify-center">
+                    <i class="fas fa-coins text-white text-2xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold gradient-text">Zemen Equb</h1>
+                    <p class="text-xs opacity-60">Admin Dashboard</p>
+                </div>
+            </div>
+
+            <!-- Navigation -->
+            <nav class="space-y-2">
+                <a href="/admin-portal/" class="sidebar-link flex items-center space-x-3">
+                    <i class="fas fa-home w-5"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="/admin-portal/users/" class="sidebar-link flex items-center space-x-3">
+                    <i class="fas fa-users w-5"></i>
+                    <span>Users</span>
+                    <span class="ml-auto badge badge-success" id="totalUsers">{{ total_users|intcomma }}</span>
+                </a>
+                <a href="/admin-portal/equbs/" class="sidebar-link active flex items-center space-x-3">
+                    <i class="fas fa-layer-group w-5"></i>
+                    <span>Equbs</span>
+                    <span class="ml-auto badge badge-info" id="totalEqubsNav">0</span>
+                </a>
+                <a href="/admin-portal/payments/" class="sidebar-link flex items-center space-x-3">
+                    <i class="fas fa-credit-card w-5"></i>
+                    <span>Payments</span>
+                    <span class="ml-auto notification-dot"></span>
+                </a>
+                <a href="/admin-portal/draws/" class="sidebar-link flex items-center space-x-3">
+                    <i class="fas fa-trophy w-5"></i>
+                    <span>Draws</span>
+                </a>
+                <a href="/admin-portal/payouts/" class="sidebar-link flex items-center space-x-3">
+                    <i class="fas fa-money-bill-wave w-5"></i>
+                    <span>Payouts</span>
+                    <span class="ml-auto badge badge-warning" id="pendingPayouts">0</span>
+                </a>
+                
+                <a href="/admin-portal/notifications/" class="sidebar-link flex items-center space-x-3">
+                    <i class="fas fa-bell w-5"></i>
+                    <span>Notifications</span>
+                    <span class="ml-auto badge badge-danger" id="unreadNotifications">0</span>
+                </a>
+                <a href="/admin-portal/analytics/" class="sidebar-link flex items-center space-x-3">
+                    <i class="fas fa-chart-line w-5"></i>
+                    <span>Analytics</span>
+                </a>
+                
+            </nav>
+
+      
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content ml-64 p-8 transition-all duration-300">
+        <!-- Top Bar -->
+<div class="flex flex-wrap items-center justify-between mb-8 gap-4">
+    <div>
+        <h2 class="text-3xl font-bold mb-2">Equb Management</h2>
+
+    </div>
+    <div class="flex items-center space-x-4">
+        
+        
+        <!-- Search -->
+        <div class="glass-card px-4 py-2 rounded-xl flex items-center space-x-2">
+            <i class="fas fa-search opacity-60"></i>
+            <input type="text" placeholder="Search equbs..." class="bg-transparent border-none outline-none w-48" id="equbSearch">
+        </div>
+        
+        <!-- Notifications -->
+        <div class="glass-card p-3 rounded-xl cursor-pointer hover-lift relative">
+            <i class="fas fa-bell text-xl"></i>
+            <span class="notification-dot"></span>
+        </div>
+
+        <!-- Theme Toggle -->
+        <div class="toggle-switch" id="themeToggle"></div>
+
+       
+    </div>
+</div>
+
+        <!-- Equb Stats -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8" id="statsContainer">
+            <!-- Stats will be loaded dynamically -->
+        </div>
+
+        <!-- Equb Actions & Filters -->
+        <div class="glass-card p-6 rounded-2xl mb-8">
+            <div class="flex flex-wrap justify-between items-center mb-6 gap-4">
+                <h3 class="text-xl font-bold">All Equbs</h3>
+                <div class="flex space-x-3">
+                    <button class="btn-secondary" id="exportEqubs">
+                        <i class="fas fa-file-export mr-2"></i> Export
+                    </button>
+                    <button class="btn-primary" id="createEqubBtn">
+                        <i class="fas fa-plus mr-2"></i> Create Equb
+                    </button>
+                </div>
+            </div>
+
+        
+            <!-- Filters -->
+<div class="filter-section">
+    <div class="filter-row">
+        <div class="filter-item">
+            <label for="statusFilter">Status</label>
+            <select id="statusFilter">
+                <option value="">All Status</option>
+                <option value="forming">Forming</option>
+                <option value="active">Active</option>
+                <option value="completed">Completed</option>
+            </select>
+        </div>
+        <div class="filter-item">
+            <label for="categoryFilter">Category</label>
+            <select id="categoryFilter">
+                <option value="">All Categories</option>
+                <!-- Categories will be loaded dynamically -->
+            </select>
+        </div>
+        <div class="filter-item">
+            <label for="frequencyFilter">Frequency</label>
+            <select id="frequencyFilter">
+                <option value="">All Frequencies</option>
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+                <option value="monthly">Monthly</option>
+            </select>
+        </div>
+        <div class="filter-item">
+            <label for="organizationFilter">Organization</label>
+            <select id="organizationFilter">
+                <option value="">All Organizations</option>
+                <!-- Organizations will be loaded dynamically -->
+            </select>
+        </div>
+    </div>
+    <div class="action-buttons">
+        <button class="btn-primary" id="applyFilters">Apply Filters</button>
+        <button class="btn-secondary" id="clearFilters">Clear Filters</button>
+    </div>
+</div>
+
+            <!-- Equbs Table -->
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-600" id="equbsTable">
+                    <thead>
+                        <tr>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">
+                                <input type="checkbox" id="selectAll">
+                            </th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Equb Details</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Admin</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Members</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Contribution</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Frequency</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Status</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Next Draw</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="equbsTableBody" class="divide-y divide-gray-600">
+                        <!-- Equbs will be loaded dynamically -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div class="flex justify-between items-center mt-6">
+                <div class="text-sm opacity-60" id="paginationInfo">
+                    Loading equbs...
+                </div>
+                <div class="flex space-x-2" id="paginationControls">
+                    <!-- Pagination will be loaded dynamically -->
+                </div>
+            </div>
+        </div>
+        <!-- Categories List Section -->
+<div class="glass-card p-6 rounded-2xl mb-8">
+    <div class="flex flex-wrap justify-between items-center mb-6 gap-4">
+        <h3 class="text-xl font-bold">Categories</h3>
+        <button class="btn-primary" id="createCategoryBtn">
+            <i class="fas fa-plus mr-2"></i> Create Category
+        </button>
+    </div>
+
+    <!-- Categories Table -->
+    <div class="overflow-x-auto">
+        <table class="custom-table" id="categoriesTable">
+            <thead>
+                <tr>
+                    <th>Name (English)</th>
+                    <th>Name (Amharic)</th>
+                    <th>Name (Oromo)</th>
+                    <th>Name (Tigrinya)</th>
+                    <th>Icon</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="categoriesTableBody">
+                <!-- Categories will be loaded dynamically -->
+            </tbody>
+        </table>
+    </div>
+</div>
+<!-- Enhanced Organizations Section with Edit -->
+<!-- Enhanced Organizations Section -->
+<div class="glass-card p-6 rounded-2xl mb-8">
+    <div class="flex flex-wrap justify-between items-center mb-6 gap-4">
+        <h3 class="text-xl font-bold">Organizations</h3>
+        <button class="btn-primary" id="createOrganizationBtn">
+            <i class="fas fa-plus mr-2"></i> Create Organization
+        </button>
+    </div>
+
+    <!-- Organizations Table with Actions -->
+    <div class="overflow-x-auto">
+        <table class="custom-table" id="organizationsTable">
+            <thead>
+                <tr>
+                    <th>Organization</th>
+                    <th>Code</th>
+                    <th>Active Equbs</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="organizationsTableBody">
+                <!-- Organizations will be loaded dynamically -->
+            </tbody>
+        </table>
+    </div>
+</div>
+        <!-- Quick Stats -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            <!-- Category Distribution -->
+            <div class="glass-card p-6 rounded-2xl hover-lift">
+                <h3 class="text-xl font-bold mb-6">Equb Categories</h3>
+                <div class="chart-container">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Status Distribution -->
+            <div class="glass-card p-6 rounded-2xl hover-lift">
+                <h3 class="text-xl font-bold mb-6">Equb Status</h3>
+                <div class="chart-container">
+                    <canvas id="statusChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="mt-12 pt-6 border-t border-green-500/20 text-center opacity-60">
+            <p class="text-sm">&copy; 2025 Zemen Equb. All rights reserved. | Version 1.0.0</p>
+        </footer>
+    </main>
+
+<!-- Create Equb Modal -->
+<div class="modal-overlay" id="createEqubModal">
+    <div class="modal-content">
+        <div class="glass-card p-6 rounded-2xl">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold">Create New Equb</h3>
+                <button type="button" class="text-xl opacity-60 hover:opacity-100 close-modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="createEqubForm">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                    <!-- Equb Name (English) - Required -->
+                    <div class="filter-item">
+                        <label for="equbName">Equb Name (English)</label>
+                        <input type="text" id="equbName" name="name_en" required 
+                               placeholder="Enter equb name in English">
+                    </div>
+
+                    <!-- Equb Type - Optional -->
+                    <div class="filter-item">
+                        <label for="equbType">Equb Type (Optional)</label>
+                        <select id="equbType" name="equb_type">
+                            <option value="">Select Equb Type (Optional)</option>
+                            <!-- Equb types will be loaded dynamically -->
+                        </select>
+                    </div>
+
+                    <!-- Contribution Amount - Required -->
+                    <div class="filter-item">
+                        <label for="contributionAmount">Contribution Amount (Birr)</label>
+                        <input type="number" id="contributionAmount" name="contribution_amount" 
+                               min="1" step="0.01" required placeholder="e.g., 1000">
+                    </div>
+
+                    <!-- Frequency - Required -->
+                    <div class="filter-item">
+                        <label for="frequency">Frequency</label>
+                        <select id="frequency" name="frequency" required>
+                            <option value="">Select Frequency</option>
+                            <option value="daily">Daily</option>
+                            <option value="weekly">Weekly</option>
+                            <option value="monthly">Monthly</option>
+                        </select>
+                    </div>
+
+                    <!-- Max Participants - Required -->
+                    <div class="filter-item">
+                        <label for="maxParticipants">Max Participants</label>
+                        <input type="number" id="maxParticipants" name="max_participants" 
+                               min="2" max="50" value="20" required>
+                    </div>
+                 <div class="filter-item">
+    <label for="feePercentage">Fee Percentage (%)</label>
+    <input type="number" id="feePercentage" name="fee_percentage" 
+           min="0" max="100" step="0.01" value="2.00" required 
+           placeholder="e.g., 2.5 for 2.5%">
+    <p class="text-xs opacity-60 mt-1">Platform fee percentage (0-100%)</p>
+</div>
+                    <!-- Status - Required -->
+                    <div class="filter-item">
+                        <label for="equbStatus">Status</label>
+                        <select id="equbStatus" name="status" required>
+                            <option value="forming">Forming</option>
+                            <option value="active">Active</option>
+                            <option value="paused">Paused</option>
+                        </select>
+                    </div>
+
+                    <!-- Start Date - Required (with time) -->
+                    <div class="filter-item">
+                        <label for="startDate">Start Date</label>
+                        <input type="datetime-local" id="startDate" name="start_date" required>
+                    </div>
+
+                    <!-- First Draw Date - Required (with time) -->
+                    <div class="filter-item">
+                        <label for="firstDrawDate">First Draw Date</label>
+                        <input type="datetime-local" id="firstDrawDate" name="first_draw_date" required>
+                    </div>
+
+                    <!-- Organization - Optional -->
+                    <div class="filter-item">
+                        <label for="organization">Organization</label>
+                        <select id="organization" name="organization">
+                            <option value="">Select Organization (Optional)</option>
+                            <!-- Organizations will be loaded dynamically -->
+                        </select>
+                    </div>
+
+                    <!-- Additional Name Fields - Optional -->
+                    <div class="filter-item">
+                        <label for="equbNameAm">Equb Name (Amharic)</label>
+                        <input type="text" id="equbNameAm" name="name_am" 
+                               placeholder="Enter equb name in Amharic">
+                    </div>
+
+                    <div class="filter-item">
+                        <label for="equbNameOr">Equb Name (Oromo)</label>
+                        <input type="text" id="equbNameOr" name="name_or" 
+                               placeholder="Enter equb name in Oromo">
+                    </div>
+
+                    <div class="filter-item">
+                        <label for="equbNameTi">Equb Name (Tigrinya)</label>
+                        <input type="text" id="equbNameTi" name="name_ti" 
+                               placeholder="Enter equb name in Tigrinya">
+                    </div>
+                </div>
+
+                <!-- Form Actions -->
+                <div class="flex justify-end space-x-3 pt-4 border-t border-green-500/20">
+                    <button type="button" class="btn-secondary close-modal px-6 py-3">
+                        <i class="fas fa-times mr-2"></i> Cancel
+                    </button>
+                    <button type="reset" class="btn-secondary px-6 py-3">
+                        <i class="fas fa-redo mr-2"></i> Reset
+                    </button>
+                    <button type="submit" class="btn-primary px-6 py-3">
+                        <i class="fas fa-plus-circle mr-2"></i> Create Equb
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<!-- Edit Category Modal -->
+<div class="modal-overlay" id="editCategoryModal">
+    <div class="modal-content">
+        <div class="glass-card p-6 rounded-2xl">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold">Edit Category</h3>
+                <button type="button" class="text-xl opacity-60 hover:opacity-100 close-modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="editCategoryForm">
+                <input type="hidden" id="editCategoryId" name="id">
+                
+                <div class="space-y-4 mb-6">
+                    <!-- Category Name (English) - Required -->
+                    <div class="filter-item">
+                        <label for="editCategoryNameEn">Category Name (English)</label>
+                        <input type="text" id="editCategoryNameEn" name="name_en" required 
+                               placeholder="Enter category name in English">
+                    </div>
+
+                    <!-- Additional Language Names - Optional -->
+                    <div class="filter-item">
+                        <label for="editCategoryNameAm">Category Name (Amharic)</label>
+                        <input type="text" id="editCategoryNameAm" name="name_am" 
+                               placeholder="Enter category name in Amharic">
+                    </div>
+
+                    <div class="filter-item">
+                        <label for="editCategoryNameOr">Category Name (Oromo)</label>
+                        <input type="text" id="editCategoryNameOr" name="name_or" 
+                               placeholder="Enter category name in Oromo">
+                    </div>
+
+                    <div class="filter-item">
+                        <label for="editCategoryNameTi">Category Name (Tigrinya)</label>
+                        <input type="text" id="editCategoryNameTi" name="name_ti" 
+                               placeholder="Enter category name in Tigrinya">
+                    </div>
+
+                    <!-- Icon - Required -->
+                    <div class="filter-item">
+                        <label for="editCategoryIcon">Icon Class</label>
+                        <input type="text" id="editCategoryIcon" name="icon" required 
+                               placeholder="e.g., fas fa-building" value="fas fa-folder">
+                        <p class="text-xs opacity-60 mt-1">Use Font Awesome icon classes (e.g., fas fa-building, fas fa-users)</p>
+                    </div>
+                </div>
+
+                <!-- Form Actions -->
+                <div class="flex justify-end space-x-3 pt-4 border-t border-green-500/20">
+                    <button type="button" class="btn-secondary close-modal px-6 py-3">
+                        <i class="fas fa-times mr-2"></i> Cancel
+                    </button>
+                    <button type="submit" class="btn-primary px-6 py-3">
+                        <i class="fas fa-save mr-2"></i> Update Category
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Organization Modal -->
+<div class="modal-overlay" id="editOrganizationModal">
+    <div class="modal-content">
+        <div class="glass-card p-6 rounded-2xl">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold">Edit Organization</h3>
+                <button type="button" class="text-xl opacity-60 hover:opacity-100 close-modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="editOrganizationForm">
+                <input type="hidden" id="editOrganizationId" name="id">
+                
+                <div class="space-y-4 mb-6">
+                    <!-- Organization Logo Upload -->
+                    <div class="filter-item">
+                        <label for="editOrganizationLogo" class="block mb-2">Organization Logo</label>
+                        <div class="flex items-center space-x-4">
+                            <!-- Logo Preview -->
+                            <div class="w-20 h-20 bg-gray-700 rounded-lg border-2 border-dashed border-green-500/30 flex items-center justify-center overflow-hidden">
+                                <img id="editLogoPreview" src="" alt="Logo preview" class="hidden w-full h-full object-cover">
+                                <div id="editLogoPlaceholder" class="text-green-400/60">
+                                    <i class="fas fa-building text-2xl"></i>
+                                </div>
+                            </div>
+                            
+                            <!-- Upload Controls -->
+                            <div class="flex-1">
+                                <input type="file" id="editOrganizationLogo" name="logo" 
+                                       accept="image/*" class="hidden" 
+                                       onchange="handleEditLogoPreview(event)">
+                                <button type="button" onclick="document.getElementById('editOrganizationLogo').click()" 
+                                        class="btn-secondary w-full mb-2">
+                                    <i class="fas fa-upload mr-2"></i> Change Logo
+                                </button>
+                                <p class="text-xs opacity-60 text-center">
+                                    PNG, JPG, JPEG up to 5MB
+                                </p>
+                                <button type="button" id="editRemoveLogoBtn" 
+                                        class="btn-danger text-xs px-3 py-1 mt-1 hidden w-full">
+                                    <i class="fas fa-times mr-1"></i> Remove
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Organization Name - Required -->
+                    <div class="filter-item">
+                        <label for="editOrganizationName">Organization Name</label>
+                        <input type="text" id="editOrganizationName" name="name" required 
+                               placeholder="Enter organization name">
+                    </div>
+
+                    <!-- Organization Description - Optional -->
+                    <div class="filter-item">
+                        <label for="editOrganizationDescription">Description</label>
+                        <textarea id="editOrganizationDescription" name="description" 
+                                  placeholder="Enter organization description" 
+                                  class="w-full p-3 rounded-lg bg-gray-800 border border-gray-700 resize-none" 
+                                  rows="3"></textarea>
+                    </div>
+
+                    <!-- Active Status -->
+                    <div class="filter-item">
+                        <label class="flex items-center">
+                            <input type="checkbox" id="editOrganizationActive" name="is_active" class="mr-2">
+                            <span>Active Organization</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Form Actions -->
+                <div class="flex justify-end space-x-3 pt-4 border-t border-green-500/20">
+                    <button type="button" class="btn-secondary close-modal px-6 py-3">
+                        <i class="fas fa-times mr-2"></i> Cancel
+                    </button>
+                    <button type="submit" class="btn-primary px-6 py-3" id="submitEditOrganizationBtn">
+                        <i class="fas fa-save mr-2"></i> Update Organization
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<!-- Edit Equb Modal -->
+<div class="modal-overlay" id="editEqubModal">
+    <div class="modal-content">
+        <div class="glass-card p-6 rounded-2xl">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold">Edit Equb</h3>
+                <button type="button" class="text-xl opacity-60 hover:opacity-100 close-modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="editEqubForm">
+                <input type="hidden" id="editEqubId" name="id">
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                    <!-- Equb Name (English) - Required -->
+                    <div class="filter-item">
+                        <label for="editEqubName">Equb Name (English)</label>
+                        <input type="text" id="editEqubName" name="name_en" required 
+                               placeholder="Enter equb name in English">
+                    </div>
+
+                    <!-- Equb Type - Optional -->
+                    <div class="filter-item">
+                        <label for="editEqubType">Equb Type (Optional)</label>
+                        <select id="editEqubType" name="equb_type">
+                            <option value="">Select Equb Type (Optional)</option>
+                            <!-- Equb types will be loaded dynamically -->
+                        </select>
+                    </div>
+
+                    <!-- Contribution Amount - Required -->
+                    <div class="filter-item">
+                        <label for="editContributionAmount">Contribution Amount (Birr)</label>
+                        <input type="number" id="editContributionAmount" name="contribution_amount" 
+                               min="1" step="0.01" required placeholder="e.g., 1000">
+                    </div>
+
+                    <!-- Frequency - Required -->
+                    <div class="filter-item">
+                        <label for="editFrequency">Frequency</label>
+                        <select id="editFrequency" name="frequency" required>
+                            <option value="">Select Frequency</option>
+                            <option value="daily">Daily</option>
+                            <option value="weekly">Weekly</option>
+                            <option value="monthly">Monthly</option>
+                        </select>
+                    </div>
+
+                    <!-- Max Participants - Required -->
+                    <div class="filter-item">
+                        <label for="editMaxParticipants">Max Participants</label>
+                        <input type="number" id="editMaxParticipants" name="max_participants" 
+                               min="2" max="50" required>
+                    </div>
+                 <div class="filter-item">
+    <label for="editFeePercentage">Fee Percentage (%)</label>
+    <input type="number" id="editFeePercentage" name="fee_percentage" 
+           min="0" max="100" step="0.01" required 
+           placeholder="e.g., 2.5 for 2.5%">
+    <p class="text-xs opacity-60 mt-1">Platform fee percentage (0-100%)</p>
+</div>
+                    <!-- Status - Required -->
+                    <div class="filter-item">
+                        <label for="editEqubStatus">Status</label>
+                        <select id="editEqubStatus" name="status" required>
+                            <option value="forming">Forming</option>
+                            <option value="active">Active</option>
+                            <option value="paused">Paused</option>
+                            <option value="completed">Completed</option>
+                            <option value="cancelled">Cancelled</option>
+                        </select>
+                    </div>
+
+                    <!-- Next Draw Date - Optional -->
+                    <div class="filter-item">
+                        <label for="editNextDrawDate">Next Draw Date</label>
+                        <input type="datetime-local" id="editNextDrawDate" name="next_draw_date">
+                    </div>
+
+                    <!-- First Draw Date - Optional -->
+                    <div class="filter-item">
+                        <label for="editFirstDrawDate">First Draw Date</label>
+                        <input type="datetime-local" id="editFirstDrawDate" name="first_draw_date">
+                    </div>
+
+                    <!-- Organization - Optional -->
+                    <div class="filter-item">
+                        <label for="editOrganization">Organization</label>
+                        <select id="editOrganization" name="organization">
+                            <option value="">Select Organization (Optional)</option>
+                            <!-- Organizations will be loaded dynamically -->
+                        </select>
+                    </div>
+
+                    <!-- Additional Name Fields - Optional -->
+                    <div class="filter-item">
+                        <label for="editEqubNameAm">Equb Name (Amharic)</label>
+                        <input type="text" id="editEqubNameAm" name="name_am" 
+                               placeholder="Enter equb name in Amharic">
+                    </div>
+
+                    <div class="filter-item">
+                        <label for="editEqubNameOr">Equb Name (Oromo)</label>
+                        <input type="text" id="editEqubNameOr" name="name_or" 
+                               placeholder="Enter equb name in Oromo">
+                    </div>
+
+                    <div class="filter-item">
+                        <label for="editEqubNameTi">Equb Name (Tigrinya)</label>
+                        <input type="text" id="editEqubNameTi" name="name_ti" 
+                               placeholder="Enter equb name in Tigrinya">
+                    </div>
+                </div>
+
+                <!-- Form Actions -->
+                <div class="flex justify-end space-x-3 pt-4 border-t border-green-500/20">
+                    <button type="button" class="btn-secondary close-modal px-6 py-3">
+                        <i class="fas fa-times mr-2"></i> Cancel
+                    </button>
+                    <button type="submit" class="btn-primary px-6 py-3">
+                        <i class="fas fa-save mr-2"></i> Update Equb
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<!-- Create Category Modal -->
+<div class="modal-overlay" id="createCategoryModal">
+    <div class="modal-content">
+        <div class="glass-card p-6 rounded-2xl">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold">Create New Category</h3>
+                <button type="button" class="text-xl opacity-60 hover:opacity-100 close-modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="createCategoryForm">
+                <div class="space-y-4 mb-6">
+                    <!-- Category Name (English) - Required -->
+                    <div class="filter-item">
+                        <label for="categoryNameEn">Category Name (English)</label>
+                        <input type="text" id="categoryNameEn" name="name_en" required 
+                               placeholder="Enter category name in English">
+                    </div>
+
+                    <!-- Additional Language Names - Optional -->
+                    <div class="filter-item">
+                        <label for="categoryNameAm">Category Name (Amharic)</label>
+                        <input type="text" id="categoryNameAm" name="name_am" 
+                               placeholder="Enter category name in Amharic">
+                    </div>
+
+                    <div class="filter-item">
+                        <label for="categoryNameOr">Category Name (Oromo)</label>
+                        <input type="text" id="categoryNameOr" name="name_or" 
+                               placeholder="Enter category name in Oromo">
+                    </div>
+
+                    <div class="filter-item">
+                        <label for="categoryNameTi">Category Name (Tigrinya)</label>
+                        <input type="text" id="categoryNameTi" name="name_ti" 
+                               placeholder="Enter category name in Tigrinya">
+                    </div>
+
+                    <!-- Icon - Required -->
+                    <div class="filter-item">
+                        <label for="categoryIcon">Icon Class</label>
+                        <input type="text" id="categoryIcon" name="icon" required 
+                               placeholder="e.g., fas fa-building" value="fas fa-folder">
+                        <p class="text-xs opacity-60 mt-1">Use Font Awesome icon classes (e.g., fas fa-building, fas fa-users)</p>
+                    </div>
+                </div>
+
+                <!-- Form Actions -->
+                <div class="flex justify-end space-x-3 pt-4 border-t border-green-500/20">
+                    <button type="button" class="btn-secondary close-modal px-6 py-3">
+                        <i class="fas fa-times mr-2"></i> Cancel
+                    </button>
+                    <button type="reset" class="btn-secondary px-6 py-3">
+                        <i class="fas fa-redo mr-2"></i> Reset
+                    </button>
+                    <button type="submit" class="btn-primary px-6 py-3">
+                        <i class="fas fa-plus-circle mr-2"></i> Create Category
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<!-- Simplified Create Organization Modal -->
+<div class="modal-overlay" id="createOrganizationModal">
+    <div class="modal-content">
+        <div class="glass-card p-6 rounded-2xl">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold">Create New Organization</h3>
+                <button type="button" class="text-xl opacity-60 hover:opacity-100 close-modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="createOrganizationForm" enctype="multipart/form-data">
+                <div class="space-y-4 mb-6">
+                    <!-- Organization Logo Upload -->
+                    <div class="filter-item">
+                        <label for="organizationLogo" class="block mb-2">Organization Logo</label>
+                        <div class="flex items-center space-x-4">
+                            <!-- Logo Preview -->
+                            <div class="w-20 h-20 bg-gray-700 rounded-lg border-2 border-dashed border-green-500/30 flex items-center justify-center overflow-hidden">
+                                <img id="logoPreview" src="" alt="Logo preview" class="hidden w-full h-full object-cover">
+                                <div id="logoPlaceholder" class="text-green-400/60">
+                                    <i class="fas fa-building text-2xl"></i>
+                                </div>
+                            </div>
+                            
+                            <!-- Upload Controls -->
+                            <div class="flex-1">
+                                <input type="file" id="organizationLogo" name="logo" 
+                                       accept="image/*" class="hidden" 
+                                       onchange="handleLogoPreview(event)">
+                                <button type="button" onclick="document.getElementById('organizationLogo').click()" 
+                                        class="btn-secondary w-full mb-2">
+                                    <i class="fas fa-upload mr-2"></i> Choose Logo
+                                </button>
+                                <p class="text-xs opacity-60 text-center">
+                                    PNG, JPG, JPEG up to 5MB
+                                </p>
+                                <button type="button" id="removeLogoBtn" 
+                                        class="btn-danger text-xs px-3 py-1 mt-1 hidden w-full">
+                                    <i class="fas fa-times mr-1"></i> Remove
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Organization Name - Required -->
+                    <div class="filter-item">
+                        <label for="organizationName">Organization Name</label>
+                        <input type="text" id="organizationName" name="name" required 
+                               placeholder="Enter organization name">
+                    </div>
+
+                    
+
+                    <!-- Active Status -->
+                    <div class="filter-item">
+                        <label class="flex items-center">
+                            <input type="checkbox" name="is_active" checked class="mr-2">
+                            <span>Active Organization</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Form Actions -->
+                <div class="flex justify-end space-x-3 pt-4 border-t border-green-500/20">
+                    <button type="button" class="btn-secondary close-modal px-6 py-3">
+                        <i class="fas fa-times mr-2"></i> Cancel
+                    </button>
+                    <button type="submit" class="btn-primary px-6 py-3" id="submitOrganizationBtn">
+                        <i class="fas fa-plus-circle mr-2"></i> Create Organization
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="manageMembersModal">
+    <div class="modal-content" style="max-width: 800px;">
+        <div class="glass-card p-6 rounded-2xl">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold">Manage Equb Members</h3>
+                <button type="button" class="text-xl opacity-60 hover:opacity-100 close-modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div id="manageMembersContent">
+                <!-- Members will be loaded here -->
+            </div>
+        </div>
+    </div>
+</div>
+    <!-- Equb Details Modal -->
+    <div class="modal-overlay" id="equbDetailsModal">
+        <div class="modal-content">
+            <div class="glass-card p-6 rounded-2xl">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold">Equb Details</h3>
+                    <button class="text-xl opacity-60 hover:opacity-100 close-modal">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div id="equbDetailsContent">
+                    <!-- Equb details will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // API Endpoints
+const API_ENDPOINTS = {
+    equbs: '/api/equbs/',
+    equbCreate: '/api/equbs/create/',
+    equbDetail: (id) => `/api/equbs/${id}/`,
+    equbEdit: (id) => `/api/equbs/${id}/edit/`,
+    equbMembers: (id) => `/api/equbs/${id}/members/`,
+    addMember: (id) => `/api/equbs/${id}/add-member/`,
+    removeMember: (equbId, membershipId) => `/api/equbs/${equbId}/remove-member/${membershipId}/`,
+    categories: '/api/categories/',
+    categoryCreate: '/api/categories/create/',
+    categoryEdit: (id) => `/api/categories/${id}/edit/`,
+    categoryDetail: (id) => `/api/categories/${id}/`,
+    organizations: '/api/organizations/',
+    organizationCreate: '/api/organizations/create/',
+    organizationEdit: (id) => `/api/organizations/${id}/edit/`,
+    organizationDetail: (id) => `/api/organizations/${id}/`,
+    equbStats: '/api/equb-stats/',
+    userSearch: '/api/users/search/',
+    addMember: (id) => `/api/equbs/${id}/add-member/`,
+};
+
+        // Global state
+        let currentPage = 1;
+        let currentFilters = {};
+        let categories = [];
+        let organizations = [];
+        // Chart instances (keep references so we can destroy before re-creating)
+        let categoryChartInstance = null;
+        let statusChartInstance = null;
+
+        // Initial dashboard stats provided by server-side context (falls back to 0)
+        const INITIAL_DASHBOARD_STATS = {
+            total_equbs: Number('{{ total_equbs|default:0 }}'),
+            active_equbs: Number('{{ active_equbs|default:0 }}'),
+            forming_equbs: Number('{{ forming_equbs|default:0 }}'),
+            total_pot_value: Number('{{ total_pot_value|default:0 }}')
+        };
+
+        // Utility functions
+        function showLoading() {
+            document.getElementById('loadingOverlay').classList.add('active');
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingOverlay').classList.remove('active');
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast ${type} show`;
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        function formatNumber(num) {
+            return new Intl.NumberFormat().format(num);
+        }
+// Logo preview and management
+function handleLogoPreview(event) {
+    const file = event.target.files[0];
+    const preview = document.getElementById('logoPreview');
+    const placeholder = document.getElementById('logoPlaceholder');
+    const removeBtn = document.getElementById('removeLogoBtn');
+    
+    if (file) {
+        // Validate file type
+        const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif'];
+        if (!validTypes.includes(file.type)) {
+            showToast('Please select a valid image file (JPEG, PNG, GIF)', 'error');
+            event.target.value = '';
+            return;
+        }
+        
+        // Validate file size (5MB)
+        if (file.size > 5 * 1024 * 1024) {
+            showToast('Image size must be less than 5MB', 'error');
+            event.target.value = '';
+            return;
+        }
+        
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            preview.src = e.target.result;
+            preview.classList.remove('hidden');
+            placeholder.classList.add('hidden');
+            removeBtn.classList.remove('hidden');
+        };
+        reader.readAsDataURL(file);
+    }
+}
+
+function removeLogo() {
+    const fileInput = document.getElementById('organizationLogo');
+    const preview = document.getElementById('logoPreview');
+    const placeholder = document.getElementById('logoPlaceholder');
+    const removeBtn = document.getElementById('removeLogoBtn');
+    
+    fileInput.value = '';
+    preview.src = '';
+    preview.classList.add('hidden');
+    placeholder.classList.remove('hidden');
+    removeBtn.classList.add('hidden');
+}
+
+// Reset form when modal closes
+function resetOrganizationForm() {
+    document.getElementById('createOrganizationForm').reset();
+    removeLogo();
+}
+        function formatDate(dateString) {
+            if (!dateString) return '-';
+            const date = new Date(dateString);
+            return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        }
+
+        // Timezone helpers
+        function parseLocalDate(dateStr) {
+            // dateStr: 'YYYY-MM-DD' -> Date at local midnight
+            if (!dateStr) return null;
+            const parts = dateStr.split('-').map(Number);
+            if (parts.length < 3) return null;
+            return new Date(parts[0], parts[1] - 1, parts[2], 0, 0, 0);
+        }
+
+function parseLocalDatetime(localStr) {
+    if (!localStr) return null;
+    
+    try {
+        // For datetime-local input format: YYYY-MM-DDTHH:MM
+        const [datePart, timePart] = localStr.split('T');
+        if (!datePart) return null;
+        
+        const dateParts = datePart.split('-').map(Number);
+        const timeParts = timePart ? timePart.split(':').map(Number) : [0, 0];
+        
+        const year = dateParts[0];
+        const month = (dateParts[1] || 1) - 1;
+        const day = dateParts[2] || 1;
+        const hour = timeParts[0] || 0;
+        const minute = timeParts[1] || 0;
+        
+        return new Date(year, month, day, hour, minute, 0);
+    } catch (e) {
+        console.error('Error parsing date:', e);
+        return null;
+    }
+}
+async function loadEqubForEdit(equbId) {
+    showLoading();
+    try {
+        const data = await apiCall(API_ENDPOINTS.equbDetail(equbId));
+        if (data && data.success) {
+            populateEditForm(data.equb);
+            document.getElementById('editEqubModal').classList.add('active');
+        } else {
+            showToast('Failed to load equb details', 'error');
+        }
+    } catch (error) {
+        console.error('Failed to load equb for editing:', error);
+        showToast('Failed to load equb details', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+function populateEditForm(equb) {
+    // Set basic fields
+    document.getElementById('editEqubId').value = equb.id;
+    document.getElementById('editEqubName').value = equb.name_en || '';
+    document.getElementById('editEqubNameAm').value = equb.name_am || '';
+    document.getElementById('editEqubNameOr').value = equb.name_or || '';
+    document.getElementById('editEqubNameTi').value = equb.name_ti || '';
+    document.getElementById('editContributionAmount').value = parseFloat(equb.contribution_amount);
+    document.getElementById('editMaxParticipants').value = equb.max_participants;
+    document.getElementById('editFeePercentage').value = parseFloat(equb.fee_percentage || 0);
+    
+    
+    // Set select fields
+    document.getElementById('editFrequency').value = equb.frequency;
+    document.getElementById('editEqubStatus').value = equb.status;
+    
+    // Set category
+    if (equb.category && equb.category.id) {
+        document.getElementById('editEqubType').value = equb.category.id;
+    } else {
+        document.getElementById('editEqubType').value = '';
+    }
+    
+    // Set organization
+    if (equb.organization && equb.organization.id) {
+        document.getElementById('editOrganization').value = equb.organization.id;
+    } else {
+        document.getElementById('editOrganization').value = '';
+    }
+    
+    // Set dates
+    const formatDateForInput = (dateString) => {
+        if (!dateString) return '';
+        const date = new Date(dateString);
+        const localDate = new Date(date.getTime() - (date.getTimezoneOffset() * 60000));
+        return localDate.toISOString().slice(0, 16);
+    };
+    
+    if (equb.start_date) {
+        document.getElementById('editStartDate').value = formatDateForInput(equb.start_date);
+    }
+    
+    if (equb.next_draw_date) {
+        document.getElementById('editNextDrawDate').value = formatDateForInput(equb.next_draw_date);
+    }
+    
+    if (equb.first_draw_date) {
+        document.getElementById('editFirstDrawDate').value = formatDateForInput(equb.first_draw_date);
+    }
+}
+  
+
+// Load categories for the categories table
+async function loadCategoriesTable() {
+    showLoading();
+    try {
+        const data = await apiCall(API_ENDPOINTS.categories);
+        if (data && data.success) {
+            renderCategoriesTable(data.categories);
+        } else {
+            showToast('Failed to load categories', 'error');
+        }
+    } catch (error) {
+        console.error('Failed to load categories:', error);
+        showToast('Failed to load categories', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+// Render categories table
+function renderCategoriesTable(categories) {
+    const tbody = document.getElementById('categoriesTableBody');
+    
+    if (categories.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="6" class="text-center py-6 opacity-60">No categories found.</td>
+            </tr>
+        `;
+        return;
+    }
+
+    tbody.innerHTML = categories.map(category => `
+        <tr>
+            <td>${category.name_en || '-'}</td>
+            <td>${category.name_am || '-'}</td>
+            <td>${category.name_or || '-'}</td>
+            <td>${category.name_ti || '-'}</td>
+            <td>
+                <i class="${category.icon || 'fas fa-folder'} mr-2"></i>
+                ${category.icon || 'fas fa-folder'}
+            </td>
+            <td>
+                <div class="flex space-x-2">
+                    <button class="btn-secondary text-xs px-3 py-1 edit-category" data-id="${category.id}">
+                        <i class="fas fa-edit"></i> Edit
+                    </button>
+                </div>
+            </td>
+        </tr>
+    `).join('');
+
+    addCategoryActionListeners();
+}
+
+// Load organizations for the organizations table
+async function loadOrganizationsTable() {
+    showLoading();
+    try {
+        const data = await apiCall(API_ENDPOINTS.organizations);
+        if (data && data.success) {
+            renderOrganizationsTable(data.organizations);
+        } else {
+            showToast('Failed to load organizations', 'error');
+        }
+    } catch (error) {
+        console.error('Failed to load organizations:', error);
+        showToast('Failed to load organizations', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+// Render organizations table with status and actions
+function renderOrganizationsTable(organizations) {
+    const tbody = document.getElementById('organizationsTableBody');
+    
+    if (organizations.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="5" class="text-center py-6 opacity-60">No organizations found.</td>
+            </tr>
+        `;
+        return;
+    }
+
+    tbody.innerHTML = organizations.map(org => `
+        <tr>
+            <td>
+                <div class="flex items-center space-x-3">
+                    ${org.logo ? `
+                        <img src="${getFullMediaUrl(org.logo)}" alt="${org.name}" class="w-10 h-10 rounded-lg object-cover">
+                    ` : `
+                        <div class="w-10 h-10 bg-gradient-to-br from-green-400 to-green-600 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-building text-white"></i>
+                        </div>
+                    `}
+                    <div>
+                        <p class="font-semibold">${org.name}</p>
+                        ${org.description ? `<p class="text-sm opacity-60 mt-1">${org.description}</p>` : ''}
+                    </div>
+                </div>
+            </td>
+            <td>
+                <span class="font-mono text-sm px-2 py-1 rounded">${org.code || 'N/A'}</span>
+            </td>
+            <td>
+                <span class="font-semibold">${org.active_equbs_count || 0}</span>
+            </td>
+            
+            <td>
+                <div class="flex space-x-2">
+                    <button class="btn-secondary text-xs px-3 py-1 edit-organization" data-id="${org.id}">
+                        <i class="fas fa-edit mr-1"></i> Edit
+                    </button>
+                </div>
+            </td>
+        </tr>
+    `).join('');
+
+    addOrganizationActionListeners();
+}
+
+// Add event listeners for category actions
+function addCategoryActionListeners() {
+    document.querySelectorAll('.edit-category').forEach(button => {
+        button.addEventListener('click', async (e) => {
+            const categoryId = e.target.closest('button').getAttribute('data-id');
+            await editCategory(categoryId);
+        });
+    });
+}
+
+// Add event listeners for organization actions
+function addOrganizationActionListeners() {
+    document.querySelectorAll('.edit-organization').forEach(button => {
+        button.addEventListener('click', async (e) => {
+            const orgId = e.target.closest('button').getAttribute('data-id');
+            await editOrganization(orgId);
+        });
+    });
+}
+// Edit category functionality
+async function editCategory(categoryId) {
+    showLoading();
+    try {
+        const data = await apiCall(API_ENDPOINTS.categoryDetail(categoryId));
+        if (data && data.success) {
+            populateEditCategoryForm(data.category);
+            document.getElementById('editCategoryModal').classList.add('active');
+        } else {
+            showToast('Failed to load category details', 'error');
+        }
+    } catch (error) {
+        console.error('Failed to load category for editing:', error);
+        showToast('Failed to load category details', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+// Populate edit category form
+function populateEditCategoryForm(category) {
+    document.getElementById('editCategoryId').value = category.id;
+    document.getElementById('editCategoryNameEn').value = category.name_en || '';
+    document.getElementById('editCategoryNameAm').value = category.name_am || '';
+    document.getElementById('editCategoryNameOr').value = category.name_or || '';
+    document.getElementById('editCategoryNameTi').value = category.name_ti || '';
+    document.getElementById('editCategoryIcon').value = category.icon || 'fas fa-folder';
+}
+
+// Edit organization functionality
+async function editOrganization(orgId) {
+    showLoading();
+    try {
+        const data = await apiCall(API_ENDPOINTS.organizationDetail(orgId));
+        if (data && data.success) {
+            await populateEditOrganizationForm(data.organization);
+            document.getElementById('editOrganizationModal').classList.add('active');
+        } else {
+            showToast('Failed to load organization details', 'error');
+        }
+    } catch (error) {
+        console.error('Failed to load organization for editing:', error);
+        showToast('Failed to load organization details', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+// Populate edit organization form
+async function populateEditOrganizationForm(organization) {
+    document.getElementById('editOrganizationId').value = organization.id;
+    document.getElementById('editOrganizationName').value = organization.name || '';
+    document.getElementById('editOrganizationDescription').value = organization.description || '';
+    document.getElementById('editOrganizationActive').checked = organization.is_active !== false;
+
+    // Handle logo preview
+    const preview = document.getElementById('editLogoPreview');
+    const placeholder = document.getElementById('editLogoPlaceholder');
+    const removeBtn = document.getElementById('editRemoveLogoBtn');
+    
+    if (organization.logo) {
+        const fullLogoUrl = getFullMediaUrl(organization.logo);
+        preview.src = fullLogoUrl;
+        preview.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+        removeBtn.classList.remove('hidden');
+    } else {
+        preview.classList.add('hidden');
+        placeholder.classList.remove('hidden');
+        removeBtn.classList.add('hidden');
+    }
+}
+
+// Handle edit logo preview
+function handleEditLogoPreview(event) {
+    const file = event.target.files[0];
+    const preview = document.getElementById('editLogoPreview');
+    const placeholder = document.getElementById('editLogoPlaceholder');
+    const removeBtn = document.getElementById('editRemoveLogoBtn');
+    
+    if (file) {
+        // Validate file type
+        const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif'];
+        if (!validTypes.includes(file.type)) {
+            showToast('Please select a valid image file (JPEG, PNG, GIF)', 'error');
+            event.target.value = '';
+            return;
+        }
+        
+        // Validate file size (5MB)
+        if (file.size > 5 * 1024 * 1024) {
+            showToast('Image size must be less than 5MB', 'error');
+            event.target.value = '';
+            return;
+        }
+        
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            preview.src = e.target.result;
+            preview.classList.remove('hidden');
+            placeholder.classList.add('hidden');
+            removeBtn.classList.remove('hidden');
+        };
+        reader.readAsDataURL(file);
+    }
+}
+
+// Remove edit logo
+function removeEditLogo() {
+    const fileInput = document.getElementById('editOrganizationLogo');
+    const preview = document.getElementById('editLogoPreview');
+    const placeholder = document.getElementById('editLogoPlaceholder');
+    const removeBtn = document.getElementById('editRemoveLogoBtn');
+    
+    fileInput.value = '';
+    preview.src = '';
+    preview.classList.add('hidden');
+    placeholder.classList.remove('hidden');
+    removeBtn.classList.add('hidden');
+}
+
+// Reset edit organization form
+function resetEditOrganizationForm() {
+    document.getElementById('editOrganizationForm').reset();
+    removeEditLogo();
+}
+
+// Update handleEditCategory with real API call
+async function handleEditCategory(formData) {
+    showLoading();
+    try {
+        const categoryId = document.getElementById('editCategoryId').value;
+        
+        // Convert form data to object
+        const data = Object.fromEntries(formData);
+        
+        // Remove id field from data
+        delete data.id;
+        
+        // Remove empty optional fields
+        const optionalFields = ['name_am', 'name_or', 'name_ti'];
+        optionalFields.forEach(field => {
+            if (data[field] === '') {
+                delete data[field];
+            }
+        });
+
+        const response = await apiCall(API_ENDPOINTS.categoryEdit(categoryId), {
+            method: 'POST',
+            body: JSON.stringify(data)
+        });
+        
+        if (response.success) {
+            showToast('Category updated successfully!');
+            document.getElementById('editCategoryModal').classList.remove('active');
+            
+            // Reload data
+            loadCategoriesTable();
+            loadEqubTypesForModal(); // Refresh category dropdowns
+        } else {
+            showToast(response.message || 'Failed to update category', 'error');
+        }
+    } catch (error) {
+        console.error('Failed to update category:', error);
+        showToast('Failed to update category: ' + error.message, 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+// Update handleEditOrganization with real API call
+// Handle edit organization form submission
+async function handleEditOrganization(formData) {
+    showLoading();
+    const submitBtn = document.getElementById('submitEditOrganizationBtn');
+    
+    try {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Updating...';
+        
+        const orgId = document.getElementById('editOrganizationId').value;
+        
+        // Convert checkbox value to boolean
+        const isActive = formData.get('is_active') === 'on';
+        
+        // Create FormData for file upload
+        const uploadData = new FormData();
+        uploadData.append('name', formData.get('name'));
+        uploadData.append('description', formData.get('description') || '');
+        uploadData.append('is_active', isActive);
+        
+        // Append logo file if selected
+        const logoFile = document.getElementById('editOrganizationLogo').files[0];
+        if (logoFile) {
+            uploadData.append('logo', logoFile);
+        }
+        
+        // Get CSRF token
+        const csrftoken = getCSRFToken();
+        
+        const response = await fetch(API_ENDPOINTS.organizationEdit(orgId), {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrftoken,
+            },
+            body: uploadData
+        });
+        
+        // Handle response
+        let data;
+        try {
+            data = await response.json();
+        } catch (e) {
+            throw new Error('Invalid response from server');
+        }
+        
+        if (response.ok && data.success) {
+            showToast('Organization updated successfully!');
+            document.getElementById('editOrganizationModal').classList.remove('active');
+            resetEditOrganizationForm();
+            
+            // Reload organizations table and filters
+            await loadOrganizationsTable();
+            await loadOrganizationsForModal();
+        } else {
+            throw new Error(data.message || 'Failed to update organization');
+        }
+        
+    } catch (error) {
+        console.error('Failed to update organization:', error);
+        showToast('Failed to update organization: ' + error.message, 'error');
+    } finally {
+        hideLoading();
+        // Re-enable submit button
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="fas fa-save mr-2"></i> Update Organization';
+    }
+}
+
+function getFullMediaUrl(mediaPath) {
+    if (!mediaPath) return null;
+    if (mediaPath.startsWith('http')) return mediaPath;
+    // Assuming your media files are served from the root
+    return `${window.location.origin}${mediaPath}`;
+}
+
+
+
+async function handleEditEqub(formData) {
+    showLoading();
+    try {
+        const equbId = document.getElementById('editEqubId').value;
+        
+        // Convert form data to object
+        const data = Object.fromEntries(formData);
+        
+        // Remove id field from data
+        delete data.id;
+        
+        // Convert date strings to ISO format
+        if (data.start_date) {
+            const isoStart = localDatetimeToUTCISOString(data.start_date);
+            if (isoStart) data.start_date = isoStart;
+        }
+        if (data.next_draw_date) {
+            const isoDate = localDatetimeToUTCISOString(data.next_draw_date);
+            if (isoDate) data.next_draw_date = isoDate;
+        }
+        if (data.first_draw_date) {
+            const isoFirst = localDatetimeToUTCISOString(data.first_draw_date);
+            if (isoFirst) data.first_draw_date = isoFirst;
+        }
+        
+        // Convert numeric fields
+        data.contribution_amount = parseFloat(data.contribution_amount);
+        data.max_participants = parseInt(data.max_participants);
+        data.fee_percentage = parseFloat(formData.get('fee_percentage'));
+        
+        // Map frontend form keys to backend expected keys
+        if ('equb_type' in data) {
+            const raw = data.equb_type;
+            const cid = raw;
+            if (cid) {
+                const exists = categories.some(c => c.id === cid || String(c.id) === String(cid));
+                if (exists) data.category_id = cid;
+                else data.category_id = null;
+            } else {
+                data.category_id = null;
+            }
+            delete data.equb_type;
+        }
+        
+        if (data.organization) {
+            const oid = data.organization;
+            if (oid) {
+                const existsOrg = organizations.some(o => o.id === oid || String(o.id) === String(oid));
+                if (existsOrg) data.organization_id = oid;
+                else data.organization_id = null;
+            } else {
+                data.organization_id = null;
+            }
+            delete data.organization;
+        }
+        
+        // Remove empty optional fields
+        const optionalFields = ['name_am', 'name_or', 'name_ti', 'next_draw_date', 'first_draw_date'];
+        optionalFields.forEach(field => {
+            if (data[field] === '') {
+                delete data[field];
+            }
+        });
+        
+        const response = await apiCall(API_ENDPOINTS.equbEdit(equbId), {
+            method: 'POST',
+            body: JSON.stringify(data)
+        });
+        
+        if (response.success) {
+            showToast('Equb updated successfully!');
+            document.getElementById('editEqubModal').classList.remove('active');
+            
+            // Reload data
+            loadDashboardStats();
+            loadEqubs(currentPage, currentFilters);
+        } else {
+            showToast(response.message || 'Failed to update equb', 'error');
+        }
+    } catch (error) {
+        console.error('Failed to update equb:', error);
+        showToast('Failed to update equb: ' + error.message, 'error');
+    } finally {
+        hideLoading();
+    }
+}
+     function getStatusBadge(status) {
+            const statusMap = {
+                'active': { class: 'badge-success', text: 'Active' },
+                'forming': { class: 'badge-warning', text: 'Forming' },
+                'paused': { class: 'badge-secondary', text: 'Paused' },
+                'completed': { class: 'badge-info', text: 'Completed' },
+                'cancelled': { class: 'badge-danger', text: 'Cancelled' }
+            };
+            
+            const statusInfo = statusMap[status] || { class: 'badge-secondary', text: status };
+            return `<span class="badge ${statusInfo.class}">${statusInfo.text}</span>`;
+        }
+
+        function calculatePercentage(part, total) {
+            if (!total) return 0;
+            return Math.round((part / total) * 100);
+        }
+
+        // API functions
+        async function apiCall(url, options = {}) {
+            try {
+                const response = await fetch(url, {
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCSRFToken(),
+                        ...options.headers
+                    },
+                    ...options
+                });
+
+                // Safely handle responses that may be empty or non-JSON (e.g., 405/204 HTML error pages)
+                const contentType = response.headers.get('content-type') || '';
+                let data = null;
+
+                if (contentType.includes('application/json')) {
+                    // read as text to handle empty body gracefully
+                    const text = await response.text();
+                    data = text ? JSON.parse(text) : null;
+                } else {
+                    // not JSON - try to read text (could be HTML error page)
+                    const text = await response.text();
+                    data = text || null;
+                }
+
+                if (!response.ok) {
+                    const message = (data && typeof data === 'object' && data.message) ? data.message : (typeof data === 'string' ? data : `Request failed with status ${response.status}`);
+                    throw new Error(message || 'API request failed');
+                }
+
+                return data;
+            } catch (error) {
+                console.error('API call failed:', error);
+                // Better diagnostics for network errors vs HTTP errors
+                let userMessage = error.message || 'API request failed';
+                if (error instanceof TypeError || userMessage === 'Failed to fetch') {
+                    // Usually TypeError: Failed to fetch means connection refused or CORS/network error
+                    userMessage = 'Network error. Could not reach backend server (connection refused or CORS). Please ensure the server is running and reachable.';
+                }
+                showToast(userMessage, 'error');
+                throw error;
+            }
+        }
+
+        function getCSRFToken() {
+            const cookieValue = document.cookie
+                .split('; ')
+                .find(row => row.startsWith('csrftoken='))
+                ?.split('=')[1];
+            return cookieValue || '';
+        }
+
+
+        // New functions for category and organization creation
+async function createCategory(formData) {
+    showLoading();
+    try {
+        const data = Object.fromEntries(formData);
+        
+        // Remove empty optional fields
+        const optionalFields = ['name_am', 'name_or', 'name_ti'];
+        optionalFields.forEach(field => {
+            if (data[field] === '') {
+                delete data[field];
+            }
+        });
+
+        await apiCall(API_ENDPOINTS.categoryCreate, {
+            method: 'POST',
+            body: JSON.stringify(data)
+        });
+        
+        showToast('Category created successfully!');
+        document.getElementById('createCategoryModal').classList.remove('active');
+        document.getElementById('createCategoryForm').reset();
+        
+        // Reload categories and update filters
+        await loadEqubTypesForModal();
+        loadDashboardStats();
+        
+    } catch (error) {
+        console.error('Failed to create category:', error);
+        showToast('Failed to create category: ' + error.message, 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+async function createOrganization(formData) {
+    showLoading();
+    const submitBtn = document.getElementById('submitOrganizationBtn');
+    
+    try {
+        // Disable submit button to prevent multiple submissions
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Creating...';
+        
+        // Convert checkbox value to boolean
+        const isActive = formData.get('is_active') === 'on';
+        
+        // Create FormData for file upload
+        const uploadData = new FormData();
+        uploadData.append('name', formData.get('name'));
+        uploadData.append('description', formData.get('description') || '');
+        uploadData.append('is_active', isActive);
+        
+        // Append logo file if selected
+        const logoFile = document.getElementById('organizationLogo').files[0];
+        if (logoFile) {
+            uploadData.append('logo', logoFile);
+        }
+        
+        // Get CSRF token
+        const csrftoken = getCSRFToken();
+        
+        const response = await fetch(API_ENDPOINTS.organizationCreate, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrftoken,
+                // Don't set Content-Type for FormData - let browser set it with boundary
+            },
+            body: uploadData
+        });
+        
+        // Handle response
+        let data;
+        try {
+            data = await response.json();
+        } catch (e) {
+            throw new Error('Invalid response from server');
+        }
+        
+        if (response.ok && data.success) {
+            showToast('Organization created successfully!');
+            document.getElementById('createOrganizationModal').classList.remove('active');
+            resetOrganizationForm();
+            
+            // Reload organizations table and filters
+            await loadOrganizationsTable();
+            await loadOrganizationsForModal();
+        } else {
+            throw new Error(data.message || 'Failed to create organization');
+        }
+        
+    } catch (error) {
+        console.error('Failed to create organization:', error);
+        showToast('Failed to create organization: ' + error.message, 'error');
+    } finally {
+        hideLoading();
+        // Re-enable submit button
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="fas fa-plus-circle mr-2"></i> Create Organization';
+    }
+}
+        // Data loading functions
+
+        async function loadDashboardStats() {
+            try {
+                // Render server-provided summary stats immediately to avoid undefined/NaN
+                renderStats(INITIAL_DASHBOARD_STATS);
+
+                // Fetch chart-specific stats (categories/status) from the API
+                const chartData = await apiCall(API_ENDPOINTS.equbStats);
+                if (chartData && chartData.stats) {
+                    renderCharts(chartData.stats);
+                }
+            } catch (error) {
+                console.error('Failed to load dashboard stats:', error);
+            }
+        }
+
+        async function loadEqubs(page = 1, filters = {}) {
+    showLoading();
+    try {
+        const params = new URLSearchParams({
+            page: page,
+            ...filters
+        });
+
+        const data = await apiCall(`${API_ENDPOINTS.equbs}?${params}`);
+        renderEqubsTable(data);
+        renderPagination(data);
+        
+        currentPage = page;
+        currentFilters = filters;
+    } catch (error) {
+        console.error('Failed to load equbs:', error);
+    } finally {
+        hideLoading();
+    }
+}
+
+
+async function loadEqubTypesForModal(targetElementId = 'equbType') {
+    try {
+        const data = await apiCall(API_ENDPOINTS.categories);
+        if (data && data.success) {
+            categories = data.categories || [];
+            
+            const typeSelect = document.getElementById(targetElementId);
+            if (typeSelect) {
+                typeSelect.innerHTML = '<option value="">Select Equb Type</option>' + 
+                    categories.map(type => `<option value="${type.id}">${type.name_en}</option>`).join('');
+            }
+            
+            // Also update the category filter
+            renderCategoryFilters();
+        } else {
+            console.error('Failed to load categories:', data);
+            showToast('Failed to load categories', 'error');
+        }
+    } catch (error) {
+        console.error('Failed to load equb types:', error);
+        showToast('Failed to load equb types', 'error');
+    }
+}
+
+async function loadOrganizationsForModal(targetElementId = 'organization') {
+    try {
+        const data = await apiCall(API_ENDPOINTS.organizations);
+        if (data && data.success) {
+            organizations = data.organizations || [];
+            
+            const orgSelect = document.getElementById(targetElementId);
+            if (orgSelect) {
+                orgSelect.innerHTML = '<option value="">Select Organization (Optional)</option>' + 
+                    organizations.map(org => `<option value="${org.id}">${org.name}</option>`).join('');
+            }
+            
+            // Also update the organization filter
+            const orgFilter = document.getElementById('organizationFilter');
+            if (orgFilter) {
+                orgFilter.innerHTML = '<option value="">All Organizations</option>' + 
+                    organizations.map(org => `<option value="${org.id}">${org.name}</option>`).join('');
+            }
+        } else {
+            console.error('Failed to load organizations:', data);
+            showToast('Failed to load organizations', 'error');
+        }
+    } catch (error) {
+        console.error('Failed to load organizations:', error);
+        showToast('Failed to load organizations', 'error');
+    }
+}
+        // Rendering functions
+        function renderStats(data) {
+            const statsContainer = document.getElementById('statsContainer');
+            const stats = [
+                {
+                    title: 'Total Equbs',
+                    value: data.total_equbs,
+                    description: 'Total Equbs',
+                    icon: 'layer-group',
+                    color: 'blue',
+                    progress: 75
+                },
+                {
+                    title: 'Active Equbs',
+                    value: data.active_equbs,
+                    description: 'Active Equbs',
+                    icon: 'play-circle',
+                    color: 'green',
+                    progress: 82
+                },
+                {
+                    title: 'Total Pot Value',
+                    value: `${formatNumber(data.total_pot_value)} Birr`,
+                    description: 'Total Pot Value',
+                    icon: 'dollar-sign',
+                    color: 'purple',
+                    progress: 65
+                },
+                {
+                    title: 'Forming Equbs',
+                    value: data.forming_equbs,
+                    description: 'Forming Equbs',
+                    icon: 'users',
+                    color: 'orange',
+                    progress: 18
+                }
+            ];
+
+            statsContainer.innerHTML = stats.map(stat => `
+                <div class="glass-card p-6 rounded-2xl stat-card hover-lift">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-14 h-14 bg-gradient-to-br from-${stat.color}-500 to-${stat.color}-600 rounded-xl flex items-center justify-center icon-pulse">
+                            <i class="fas fa-${stat.icon} text-white text-2xl"></i>
+                        </div>
+                        <span class="badge badge-success">+8.2%</span>
+                    </div>
+                    <h3 class="text-3xl font-bold mb-1">${stat.value}</h3>
+                    <p class="opacity-60 text-sm">${stat.description}</p>
+                    <div class="progress-bar mt-3">
+                        <div class="progress-fill" style="width: ${stat.progress}%"></div>
+                    </div>
+                </div>
+            `).join('');
+
+            // Update navigation counts
+            document.getElementById('totalEqubsNav').textContent = formatNumber(data.total_equbs);
+        }
+
+
+// Enhanced member management functions
+let selectedUsers = new Map(); // Store selected users: user_id -> user_data
+let currentSearchTimeout = null;
+
+async function manageMembers(equbId) {
+    showLoading();
+    try {
+        const data = await apiCall(API_ENDPOINTS.equbMembers(equbId));
+        if (data && data.success) {
+            renderMembersManagement(equbId, data.members);
+            document.getElementById('manageMembersModal').classList.add('active');
+            
+            // Initialize search functionality
+            initializeUserSearch();
+        } else {
+            showToast('Failed to load members', 'error');
+        }
+    } catch (error) {
+        console.error('Failed to load members:', error);
+        showToast('Failed to load members', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+function initializeUserSearch() {
+    const searchInput = document.getElementById('userSearchInput');
+    const searchResults = document.getElementById('userSearchResults');
+    const searchLoading = document.getElementById('searchLoading');
+    
+    // Clear previous selections
+    selectedUsers.clear();
+    updateSelectedUsersPreview();
+    
+    // Search input event listeners
+    searchInput.addEventListener('input', handleUserSearch);
+    searchInput.addEventListener('focus', () => {
+        if (searchInput.value.length >= 2) {
+            searchResults.classList.remove('hidden');
+        }
+    });
+    
+    // Close dropdown when clicking outside
+    document.addEventListener('click', (e) => {
+        if (!searchInput.contains(e.target) && !searchResults.contains(e.target)) {
+            searchResults.classList.add('hidden');
+        }
+    });
+    
+    // Enter key to search
+    searchInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            handleUserSearch({ target: searchInput });
+        }
+    });
+}
+
+async function handleUserSearch(e) {
+    const query = e.target.value.trim();
+    const searchResults = document.getElementById('userSearchResults');
+    const searchLoading = document.getElementById('searchLoading');
+    
+    // Clear previous timeout
+    if (currentSearchTimeout) {
+        clearTimeout(currentSearchTimeout);
+    }
+    
+    // Hide results if query is too short
+    if (query.length < 2) {
+        searchResults.classList.add('hidden');
+        searchLoading.classList.add('hidden');
+        return;
+    }
+    
+    // Show loading
+    searchLoading.classList.remove('hidden');
+    
+    // Debounce search
+    currentSearchTimeout = setTimeout(async () => {
+        try {
+            const data = await apiCall(`/api/users/search/?q=${encodeURIComponent(query)}`);
+            
+            if (data && data.success) {
+                renderSearchResults(data.users);
+                searchResults.classList.remove('hidden');
+            } else {
+                showToast('Search failed', 'error');
+                searchResults.classList.add('hidden');
+            }
+        } catch (error) {
+            console.error('Search error:', error);
+            searchResults.classList.add('hidden');
+        } finally {
+            searchLoading.classList.add('hidden');
+        }
+    }, 300);
+}
+
+function renderSearchResults(users) {
+    const searchResults = document.getElementById('userSearchResults');
+    
+    if (!users || users.length === 0) {
+        searchResults.innerHTML = `
+            <div class="no-results">
+                <i class="fas fa-users"></i>
+                <p>No users found</p>
+                <p class="text-xs mt-1">Try different search terms</p>
+            </div>
+        `;
+        return;
+    }
+    
+    searchResults.innerHTML = `
+        <div class="search-stats">
+            Found ${users.length} user${users.length !== 1 ? 's' : ''}
+        </div>
+        ${users.map(user => {
+            // Escape strings to prevent XSS and syntax errors
+            const fullName = (user.full_name || 'Unknown User').replace(/'/g, "\\'");
+            const phone = (user.phone || '').replace(/'/g, "\\'");
+            const email = (user.email || '').replace(/'/g, "\\'");
+            const userId = user.id; // UUID as string
+            
+            return `
+            <div class="search-result-item ${selectedUsers.has(user.id) ? 'selected' : ''}" 
+                 data-user-id="${userId}"
+                 onclick="toggleUserSelection('${userId}', '${fullName}', '${phone}', '${email}')">
+                <div class="flex items-center space-x-3">
+                    <div class="user-avatar bg-gradient-to-br from-blue-500 to-purple-600 text-white">
+                        ${user.full_name ? user.full_name.charAt(0).toUpperCase() : 'U'}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="font-semibold text-white truncate">${user.full_name || 'Unknown User'}</p>
+                        <div class="flex flex-wrap gap-2 text-xs opacity-60">
+                            ${user.phone ? `<span class="flex items-center"><i class="fas fa-phone mr-1"></i>${user.phone}</span>` : ''}
+                            ${user.email ? `<span class="flex items-center"><i class="fas fa-envelope mr-1"></i>${user.email}</span>` : ''}
+                            ${user.username ? `<span class="flex items-center"><i class="fas fa-user mr-1"></i>${user.username}</span>` : ''}
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-2">
+                    ${selectedUsers.has(user.id) ? `
+                        <span class="text-green-400 text-sm">
+                            <i class="fas fa-check-circle"></i> Selected
+                        </span>
+                    ` : `
+                        <span class="text-blue-400 text-sm">
+                            <i class="fas fa-plus-circle"></i> Select
+                        </span>
+                    `}
+                </div>
+            </div>
+            `;
+        }).join('')}
+    `;
+}
+
+function toggleUserSelection(userId, fullName, phone, email) {
+    if (selectedUsers.has(userId)) {
+        selectedUsers.delete(userId);
+    } else {
+        selectedUsers.set(userId, {
+            id: userId,
+            full_name: fullName,
+            phone: phone,
+            email: email
+        });
+    }
+    
+    // Update UI
+    updateSelectedUsersPreview();
+    updateAddButtonState();
+    
+    // Re-render search results to update selection states
+    const searchInput = document.getElementById('userSearchInput');
+    if (searchInput.value.length >= 2) {
+        handleUserSearch({ target: searchInput });
+    }
+}
+
+function updateSelectedUsersPreview() {
+    const preview = document.getElementById('selectedUsersPreview');
+    const list = document.getElementById('selectedUsersList');
+    
+    if (selectedUsers.size === 0) {
+        preview.classList.add('hidden');
+        return;
+    }
+    
+    preview.classList.remove('hidden');
+    list.innerHTML = '';
+    
+    selectedUsers.forEach((user, userId) => {
+        const badge = document.createElement('div');
+        badge.className = 'selected-user-badge';
+        badge.innerHTML = `
+            ${user.full_name || user.email}
+            <span class="remove-user" onclick="removeSelectedUser('${userId}')">
+                <i class="fas fa-times"></i>
+            </span>
+        `;
+        list.appendChild(badge);
+    });
+}
+
+function removeSelectedUser(userId) {
+    selectedUsers.delete(userId);
+    updateSelectedUsersPreview();
+    updateAddButtonState();
+    
+    // Re-render search results
+    const searchInput = document.getElementById('userSearchInput');
+    if (searchInput.value.length >= 2) {
+        handleUserSearch({ target: searchInput });
+    }
+}
+async function exportSelectedEqubs() {
+    // Get selected equb IDs
+    const selectedCheckboxes = document.querySelectorAll('.equbCheckbox:checked');
+    const equbIds = Array.from(selectedCheckboxes).map(cb => cb.value);
+    
+    if (equbIds.length === 0) {
+        showToast('Please select at least one equb to export', 'warning');
+        return;
+    }
+    
+    showLoading();
+    try {
+        const response = await fetch('/api/equbs/export/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken(),
+            },
+            body: JSON.stringify({ equb_ids: equbIds })
+        });
+        
+        if (response.ok) {
+            // Create blob from response and trigger download
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = url;
+            
+            // Get filename from Content-Disposition header or use default
+            const contentDisposition = response.headers.get('Content-Disposition');
+            let filename = 'equbs_export.csv';
+            if (contentDisposition) {
+                const filenameMatch = contentDisposition.match(/filename="(.+)"/);
+                if (filenameMatch) {
+                    filename = filenameMatch[1];
+                }
+            }
+            a.download = filename;
+            
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+            
+            showToast(`Successfully exported ${equbIds.length} equb(s)`);
+        } else {
+            const errorData = await response.json();
+            showToast(errorData.message || 'Export failed', 'error');
+        }
+    } catch (error) {
+        console.error('Export failed:', error);
+        showToast('Export failed: ' + error.message, 'error');
+    } finally {
+        hideLoading();
+    }
+}
+// Enhanced function to handle select all functionality
+function updateExportButtonState() {
+    const exportButton = document.getElementById('exportEqubs');
+    const checkedCount = document.querySelectorAll('.equbCheckbox:checked').length;
+
+    if (exportButton) {
+        if (checkedCount > 0) {
+            exportButton.innerHTML = `<i class="fas fa-file-export mr-2"></i> Export (${checkedCount})`;
+            exportButton.disabled = false;
+        } else {
+            exportButton.innerHTML = `<i class="fas fa-file-export mr-2"></i> Export`;
+            exportButton.disabled = false; // Keep enabled but show message when clicked
+        }
+    }
+}
+// Enhanced function to handle select all functionality
+function setupSelectAllCheckbox() {
+    const selectAllCheckbox = document.getElementById('selectAll');
+    const equbCheckboxes = document.querySelectorAll('.equbCheckbox');
+    
+    if (selectAllCheckbox) {
+        selectAllCheckbox.addEventListener('change', (e) => {
+            const isChecked = e.target.checked;
+            equbCheckboxes.forEach(checkbox => {
+                checkbox.checked = isChecked;
+            });
+            updateExportButtonState();
+        });
+    }
+    // old local function removed - using global updateExportButtonState instead
+    // Add change listeners to individual checkboxes
+    equbCheckboxes.forEach(checkbox => {
+        checkbox.addEventListener('change', () => {
+            updateSelectAllCheckbox();
+            updateExportButtonState();
+        });
+    });
+}
+
+function updateSelectAllCheckbox() {
+    const selectAllCheckbox = document.getElementById('selectAll');
+    const equbCheckboxes = document.querySelectorAll('.equbCheckbox');
+    const checkedCount = document.querySelectorAll('.equbCheckbox:checked').length;
+    
+    if (selectAllCheckbox) {
+        selectAllCheckbox.checked = checkedCount === equbCheckboxes.length;
+        selectAllCheckbox.indeterminate = checkedCount > 0 && checkedCount < equbCheckboxes.length;
+    }
+}
+
+function updateAddButtonState() {
+    const addButton = document.getElementById('addMembersBtn');
+    addButton.disabled = selectedUsers.size === 0;
+    
+    if (selectedUsers.size > 0) {
+        addButton.innerHTML = `<i class="fas fa-user-plus mr-2"></i> Add ${selectedUsers.size} User${selectedUsers.size !== 1 ? 's' : ''}`;
+    } else {
+        addButton.innerHTML = `<i class="fas fa-user-plus mr-2"></i> Add Selected Users`;
+    }
+}
+
+// Enhanced add members function
+async function addMembersToEqub(equbId) {
+    if (selectedUsers.size === 0) {
+        showToast('Please select at least one user', 'error');
+        return;
+    }
+
+    showLoading();
+    const addBtn = document.getElementById('addMembersBtn');
+    
+    try {
+        addBtn.disabled = true;
+        addBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Adding...';
+
+        const userIds = Array.from(selectedUsers.keys());
+        const response = await apiCall(API_ENDPOINTS.addMember(equbId), {
+            method: 'POST',
+            body: JSON.stringify({ user_ids: userIds })
+        });
+
+        if (response.success) {
+            showToast(`Successfully added ${userIds.length} user${userIds.length !== 1 ? 's' : ''}!`);
+            
+            // Clear selection and search
+            selectedUsers.clear();
+            document.getElementById('userSearchInput').value = '';
+            document.getElementById('userSearchResults').classList.add('hidden');
+            updateSelectedUsersPreview();
+            updateAddButtonState();
+            
+            // Reload members list
+            await manageMembers(equbId);
+            
+            // Reload equbs table to update member counts
+            loadEqubs(currentPage, currentFilters);
+        } else {
+            showToast(response.message || 'Failed to add members', 'error');
+        }
+    } catch (error) {
+        console.error('Failed to add members:', error);
+        showToast('Failed to add members: ' + error.message, 'error');
+    } finally {
+        hideLoading();
+        addBtn.disabled = false;
+        updateAddButtonState();
+    }
+}
+
+// Clear selection function
+function clearUserSelection() {
+    selectedUsers.clear();
+    document.getElementById('userSearchInput').value = '';
+    document.getElementById('userSearchResults').classList.add('hidden');
+    updateSelectedUsersPreview();
+    updateAddButtonState();
+}
+
+// Update the renderMembersManagement function to use new event handlers
+function renderMembersManagement(equbId, members) {
+    const content = document.getElementById('manageMembersContent');
+    
+    content.innerHTML = `
+        <div class="space-y-6">
+            <!-- Header with stats -->
+            <div class="grid grid-cols-3 gap-4 mb-6">
+                <div class="glass-card p-4 rounded-xl text-center">
+                    <p class="text-2xl font-bold text-green-400">${members.length}</p>
+                    <p class="text-sm opacity-60">Total Members</p>
+                </div>
+                <div class="glass-card p-4 rounded-xl text-center">
+                    <p class="text-2xl font-bold text-blue-400">${members.filter(m => !m.has_won).length}</p>
+                    <p class="text-sm opacity-60">Eligible for Draw</p>
+                </div>
+                <div class="glass-card p-4 rounded-xl text-center">
+                    <p class="text-2xl font-bold text-purple-400">${members.filter(m => m.has_won).length}</p>
+                    <p class="text-sm opacity-60">Winners</p>
+                </div>
+            </div>
+
+            <!-- Enhanced Add Member Section -->
+            <div class="glass-card p-4 rounded-xl">
+                <h4 class="font-semibold mb-3">Add New Member</h4>
+                <div class="relative">
+                    <!-- Search Input with Loading Indicator -->
+                    <div class="relative">
+                        <input type="text" 
+                               id="userSearchInput" 
+                               placeholder="Search users by name, phone, or email..."
+                               class="w-full p-3 pl-10 rounded-lg bg-gray-800 border border-gray-700 focus:border-green-500 outline-none transition-colors duration-200"
+                               autocomplete="off">
+                        <div class="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400">
+                            <i class="fas fa-search"></i>
+                        </div>
+                        <div id="searchLoading" class="absolute right-3 top-1/2 transform -translate-y-1/2 hidden">
+                            <i class="fas fa-spinner fa-spin text-green-400"></i>
+                        </div>
+                    </div>
+                    
+                    <!-- Search Results Dropdown -->
+                    <div id="userSearchResults" class="absolute z-50 w-full mt-1 bg-gray-800 border border-gray-700 rounded-lg shadow-xl max-h-60 overflow-y-auto hidden">
+                        <!-- Results will be populated here -->
+                    </div>
+                </div>
+                
+                <!-- Selected Users Preview -->
+                <div id="selectedUsersPreview" class="mt-3 space-y-2 hidden">
+                    <p class="text-sm font-medium text-gray-300">Selected Users:</p>
+                    <div id="selectedUsersList" class="flex flex-wrap gap-2">
+                        <!-- Selected users will appear here -->
+                    </div>
+                </div>
+                
+                <!-- Action Buttons -->
+                <div class="flex space-x-3 mt-4">
+                    <button class="btn-primary px-6 flex items-center" id="addMembersBtn" data-equb-id="${equbId}" disabled>
+                        <i class="fas fa-user-plus mr-2"></i> Add Selected Users
+                    </button>
+                    <button class="btn-secondary px-4" id="clearSelectionBtn">
+                        <i class="fas fa-times mr-2"></i> Clear
+                    </button>
+                </div>
+                
+                <p class="text-xs opacity-60 mt-2">
+                    Search by full name, phone number, or email address. Select multiple users to add at once.
+                </p>
+            </div>
+
+            <!-- Members List (unchanged) -->
+            <div class="glass-card p-4 rounded-xl">
+                <h4 class="font-semibold mb-3">Current Members (${members.length})</h4>
+                
+                ${members.length === 0 ? `
+                    <div class="text-center py-8 opacity-60">
+                        <i class="fas fa-users text-4xl mb-3"></i>
+                        <p>No members yet</p>
+                    </div>
+                ` : `
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead>
+                                <tr class="border-b border-gray-700">
+                                    <th class="text-left p-3">Member</th>
+                                    <th class="text-left p-3">Status</th>
+                                    <th class="text-left p-3">Join Date</th>
+                                    <th class="text-left p-3">Win Status</th>
+                                    <th class="text-left p-3">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${members.map(member => `
+                                    <tr class="border-b border-gray-800 hover:bg-gray-800/50">
+                                        <td class="p-3">
+                                            <div class="flex items-center space-x-3">
+                                                <div class="w-10 h-10 bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center">
+                                                    <i class="fas fa-user text-white"></i>
+                                                </div>
+                                                <div>
+                                                    <p class="font-semibold">${member.user_name || member.user_email}</p>
+                                                    <p class="text-sm opacity-60">${member.user_email}</p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="p-3">
+                                            <span class="badge ${member.status === 'active' ? 'badge-success' : 'badge-secondary'}">
+                                                ${member.status}
+                                            </span>
+                                        </td>
+                                        <td class="p-3">
+                                            ${formatDate(member.join_date)}
+                                        </td>
+                                        <td class="p-3">
+                                            ${member.has_won ? `
+                                                <span class="badge badge-warning">
+                                                    <i class="fas fa-trophy mr-1"></i>
+                                                    Won Round ${member.win_round}
+                                                </span>
+                                            ` : `
+                                                <span class="badge badge-info">Eligible</span>
+                                            `}
+                                        </td>
+                                        <td class="p-3">
+                                            ${member.status === 'active' ? `
+                                                <button class="btn-danger text-xs px-3 py-1 remove-member" 
+                                                        data-equb-id="${equbId}" 
+                                                        data-membership-id="${member.id}"
+                                                        data-member-name="${member.user_name || member.user_email}">
+                                                    <i class="fas fa-times mr-1"></i> Remove
+                                                </button>
+                                            ` : `
+                                                <span class="text-xs opacity-60">No actions</span>
+                                            `}
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `}
+            </div>
+        </div>
+    `;
+
+    // Add event listeners
+    document.getElementById('addMembersBtn').addEventListener('click', () => {
+        addMembersToEqub(equbId);
+    });
+
+    document.getElementById('clearSelectionBtn').addEventListener('click', clearUserSelection);
+
+    // Add remove member listeners
+    document.querySelectorAll('.remove-member').forEach(button => {
+        button.addEventListener('click', async (e) => {
+            const membershipId = e.target.closest('button').getAttribute('data-membership-id');
+            const memberName = e.target.closest('button').getAttribute('data-member-name');
+            await removeMemberFromEqub(equbId, membershipId, memberName);
+        });
+    });
+
+    // Initialize search
+    initializeUserSearch();
+}
+
+
+
+async function addMemberToEqub(equbId, email) {
+    showLoading();
+    const addBtn = document.getElementById('addMemberBtn');
+    
+    try {
+        addBtn.disabled = true;
+        addBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Adding...';
+
+        const response = await apiCall(API_ENDPOINTS.addMember(equbId), {
+            method: 'POST',
+            body: JSON.stringify({ user_email: email })
+        });
+
+        if (response.success) {
+            showToast('Member added successfully!');
+            document.getElementById('newMemberEmail').value = '';
+            
+            // Reload members list
+            await manageMembers(equbId);
+            
+            // Reload equbs table to update member counts
+            loadEqubs(currentPage, currentFilters);
+        } else {
+            showToast(response.message || 'Failed to add member', 'error');
+        }
+    } catch (error) {
+        console.error('Failed to add member:', error);
+        showToast('Failed to add member: ' + error.message, 'error');
+    } finally {
+        hideLoading();
+        addBtn.disabled = false;
+        addBtn.innerHTML = '<i class="fas fa-plus mr-2"></i> Add Member';
+    }
+}
+
+async function removeMemberFromEqub(equbId, membershipId, memberName) {
+    if (!confirm(`Are you sure you want to remove "${memberName}" from this equb?`)) {
+        return;
+    }
+
+    showLoading();
+    try {
+        const response = await apiCall(API_ENDPOINTS.removeMember(equbId, membershipId), {
+            method: 'DELETE'
+        });
+
+        if (response.success) {
+            showToast('Member removed successfully!');
+            
+            // Reload members list
+            await manageMembers(equbId);
+            
+            // Reload equbs table to update member counts
+            loadEqubs(currentPage, currentFilters);
+        } else {
+            showToast(response.message || 'Failed to remove member', 'error');
+        }
+    } catch (error) {
+        console.error('Failed to remove member:', error);
+        showToast('Failed to remove member: ' + error.message, 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+
+
+function renderEqubsTable(data) {
+    const tbody = document.getElementById('equbsTableBody');
+    
+    if (data.equbs.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="9" class="px-4 py-6 text-center text-gray-400">No equbs found.</td>
+            </tr>
+        `;
+        return;
+    }
+
+    tbody.innerHTML = data.equbs.map(equb => `
+        <tr class="hover:bg-gray-800/50 transition-colors duration-200">
+            <td class="px-4 py-4 whitespace-nowrap">
+                <input type="checkbox" class="equbCheckbox" value="${equb.id}">
+            </td>
+            <td class="px-4 py-4">
+                <div>
+                    <p class="font-semibold text-white">${equb.name || equb.name_en}</p>
+                    ${equb.description ? `<p class="text-sm text-gray-400 mt-1">${equb.description}</p>` : ''}
+                    
+                </div>
+            </td>
+            <td class="px-4 py-4 whitespace-nowrap">
+                <p class="text-gray-300">${equb.admin_user.name || equb.admin_user.email}</p>
+            </td>
+            <td class="px-4 py-4">
+                <div class="member-progress">
+                    <span class="text-white">${equb.current_members_count} / ${equb.max_participants}</span>
+                    
+                </div>
+            </td>
+            <td class="px-4 py-4 whitespace-nowrap">
+                <p class="font-semibold text-white">${formatNumber(equb.contribution_amount)} Birr</p>
+                <p class="text-sm text-gray-400">Total: ${formatNumber(equb.contribution_amount * equb.max_participants)} Birr</p>
+            </td>
+            <td class="px-4 py-4 whitespace-nowrap">
+                <p class="text-gray-300">${equb.frequency.charAt(0).toUpperCase() + equb.frequency.slice(1)}</p>
+            </td>
+            <td class="px-4 py-4 whitespace-nowrap">
+                ${getStatusBadge(equb.status)}
+            </td>
+            <td class="px-4 py-4 whitespace-nowrap">
+                <p class="text-gray-300">${formatDate(equb.next_draw_date)}</p>
+                <p class="text-sm text-gray-400">Round ${equb.current_round || 0}/${equb.total_rounds || 0}</p>
+            </td>
+            <td class="px-4 py-4 whitespace-nowrap">
+                <div class="flex space-x-2">
+                    <button class="btn-secondary text-xs px-3 py-1 view-equb" data-id="${equb.id}">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                    <button class="btn-secondary text-xs px-3 py-1 edit-equb" data-id="${equb.id}">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button class="btn-secondary text-xs px-3 py-1 manage-members" data-id="${equb.id}">
+                        <i class="fas fa-users"></i>
+                    </button>
+                </div>
+                
+            </td>
+          
+        </tr>
+        
+    `).join('');
+
+    addEqubActionListeners();
+    setupSelectAllCheckbox(); 
+    updateExportButtonState(); 
+}
+        function renderPagination(data) {
+            const infoElement = document.getElementById('paginationInfo');
+            const controlsElement = document.getElementById('paginationControls');
+            
+            const startIndex = (data.current_page - 1) * 10 + 1;
+            const endIndex = Math.min(startIndex + 9, data.total_count);
+            
+            infoElement.textContent = `Showing ${startIndex} to ${endIndex} of ${formatNumber(data.total_count)} equbs`;
+            
+            controlsElement.innerHTML = `
+                ${data.current_page > 1 ? `
+                    <button class="btn-secondary px-3 py-1 prev-page">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                ` : `
+                    <span class="btn-secondary px-3 py-1 opacity-50 cursor-not-allowed">
+                        <i class="fas fa-chevron-left"></i>
+                    </span>
+                `}
+                
+                <span class="btn-primary px-3 py-1">${data.current_page}</span>
+                
+                ${data.current_page < data.total_pages ? `
+                    <button class="btn-secondary px-3 py-1 next-page">
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                ` : `
+                    <span class="btn-secondary px-3 py-1 opacity-50 cursor-not-allowed">
+                        <i class="fas fa-chevron-right"></i>
+                    </span>
+                `}
+            `;
+
+            // Add event listeners to pagination buttons
+            const prevButton = controlsElement.querySelector('.prev-page');
+            const nextButton = controlsElement.querySelector('.next-page');
+            
+            if (prevButton) {
+                prevButton.addEventListener('click', () => loadEqubs(data.current_page - 1, currentFilters));
+            }
+            
+            if (nextButton) {
+                nextButton.addEventListener('click', () => loadEqubs(data.current_page + 1, currentFilters));
+            }
+        }
+
+        function renderCategoryFilters() {
+            const categoryFilter = document.getElementById('categoryFilter');
+            const equbTypeSelect = document.getElementById('equbType');
+            // Build options but keep organization mapping (org ids) in data attribute when available
+            const buildOption = (cat) => {
+                // Determine organization ids related to this category (support multiple shapes)
+                const orgIds = new Set();
+                if (cat.organization_id) orgIds.add(String(cat.organization_id));
+                if (cat.organization && cat.organization.id) orgIds.add(String(cat.organization.id));
+                if (Array.isArray(cat.organization_ids)) cat.organization_ids.forEach(id => orgIds.add(String(id)));
+                if (Array.isArray(cat.organizations)) {
+                    cat.organizations.forEach(o => {
+                        if (o && (o.id || o)) orgIds.add(String(o.id || o));
+                    });
+                }
+
+                const dataOrgs = Array.from(orgIds).join(',');
+                const dataAttr = dataOrgs ? ` data-orgs="${dataOrgs}"` : '';
+                return `<option value="${cat.id}"${dataAttr}>${cat.name_en}</option>`;
+            };
+
+            const options = (categories || []).map(buildOption).join('');
+
+            if (categoryFilter) {
+                categoryFilter.innerHTML = '<option value="">All Categories</option>' + options;
+            }
+
+            if (equbTypeSelect) {
+                // Keep the modal's first option intact; append category options
+                equbTypeSelect.innerHTML = '<option value="">Select Equb Type</option>' + options;
+            }
+        }
+
+        // Load categories derived from equbs belonging to an organization.
+        // This ensures we capture the case where organization-equbs have null category
+        // and allow selecting an "Uncategorized (Organization)" option.
+        async function loadCategoriesForOrganization(orgId, targetSelectId = 'categoryFilter') {
+            const select = document.getElementById(targetSelectId);
+            if (!select) return;
+
+            // If no organization selected, fallback to global categories
+            if (!orgId) {
+                renderCategoryFilters();
+                return;
+            }
+
+            try {
+                // Fetch equbs for the organization. Request first page; backends often support page_size/per_page but we keep it simple.
+                const params = new URLSearchParams({ organization: orgId, page: 1 });
+                const data = await apiCall(`${API_ENDPOINTS.equbs}?${params}`);
+
+                const equbs = (data && data.equbs) ? data.equbs : [];
+
+                // Collect unique categories from equbs
+                const catMap = new Map();
+                let hasUncategorized = false;
+
+                equbs.forEach(e => {
+                    if (e.category && (e.category.id || e.category.id === 0)) {
+                        const id = String(e.category.id);
+                        if (!catMap.has(id)) catMap.set(id, e.category.name_en || e.category.name || `Category ${id}`);
+                    } else {
+                        // equb has null category -> treat as uncategorized for this org
+                        hasUncategorized = true;
+                    }
+                });
+
+                // If no equbs were returned or no categories found, fall back to global categories
+                if (catMap.size === 0 && !hasUncategorized) {
+                    // fallback
+                    renderCategoryFilters();
+                    return;
+                }
+
+                // Build options: include uncategorized first if present
+                const options = [];
+                if (hasUncategorized) {
+                    options.push(`<option value="__org_uncategorized__">Uncategorized (Organization)</option>`);
+                }
+
+                for (const [id, name] of catMap.entries()) {
+                    options.push(`<option value="${id}">${name}</option>`);
+                }
+
+                select.innerHTML = '<option value="">All Categories</option>' + options.join('');
+
+                // If current value no longer exists, clear it
+                if (select.value) {
+                    const exists = Array.from(select.options).some(o => o.value === select.value);
+                    if (!exists) select.value = '';
+                }
+            } catch (err) {
+                console.error('Failed to load categories for organization:', err);
+                // fallback to global categories
+                renderCategoryFilters();
+            }
+        }
+
+        function renderOrganizationFilters() {
+            const adminFilter = document.getElementById('adminFilter');
+            
+            const options = organizations.map(org => 
+                `<option value="${org.id}">${org.name}</option>`
+            ).join('');
+            
+            adminFilter.innerHTML = '<option value="">All Organizations</option>' + options;
+        }
+
+        function renderCharts(statsData) {
+    // Category Chart - now includes organizations
+    const categoryCanvas = document.getElementById('categoryChart');
+    if (!categoryCanvas) return;
+    const categoryCtx = categoryCanvas.getContext('2d');
+    // Destroy previous instance if it exists to avoid "Canvas is already in use" error
+    if (categoryChartInstance) {
+        try { categoryChartInstance.destroy(); } catch (e) { /* ignore */ }
+        categoryChartInstance = null;
+    }
+    
+    // Prepare data for the chart
+    const categoryLabels = statsData.categories.map(cat => cat.name_en);
+    const categoryData = statsData.categories.map(cat => cat.equb_count);
+    
+    // Generate colors - you might want more colors since we have more categories now
+    const backgroundColors = generateChartColors(categoryLabels.length);
+    
+    categoryChartInstance = new Chart(categoryCtx, {
+        type: 'doughnut',
+        data: {
+            labels: categoryLabels,
+            datasets: [{
+                data: categoryData,
+                backgroundColor: backgroundColors,
+                borderWidth: 0,
+                hoverOffset: 10
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { 
+                    position: 'bottom',
+                    labels: {
+                        boxWidth: 12,
+                        font: {
+                            size: 11
+                        }
+                    }
+                }
+            },
+            cutout: '70%'
+        }
+    });
+
+    // Status Chart (unchanged)
+    const statusCanvas = document.getElementById('statusChart');
+    if (!statusCanvas) return;
+    const statusCtx = statusCanvas.getContext('2d');
+    if (statusChartInstance) {
+        try { statusChartInstance.destroy(); } catch (e) { /* ignore */ }
+        statusChartInstance = null;
+    }
+    statusChartInstance = new Chart(statusCtx, {
+        type: 'pie',
+        data: {
+            labels: statsData.status.map(s => s.status),
+            datasets: [{
+                data: statsData.status.map(s => s.count),
+                backgroundColor: [
+                    '#63d12f', '#f59e0b', '#3b82f6', '#8b5cf6', '#ef4444'
+                ],
+                borderWidth: 0,
+                hoverOffset: 10
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom' }
+            }
+        }
+    });
+}
+// Function to load organizations for the table
+async function loadOrganizationsTable() {
+    showLoading();
+    try {
+        const data = await apiCall(API_ENDPOINTS.organizations);
+        if (data && data.success) {
+            renderOrganizationsTable(data.organizations);
+        } else {
+            showToast('Failed to load organizations', 'error');
+        }
+    } catch (error) {
+        console.error('Failed to load organizations:', error);
+        showToast('Failed to load organizations', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+// Function to render organizations table
+// Render organizations table with status and actions
+function renderOrganizationsTable(organizations) {
+    const tbody = document.getElementById('organizationsTableBody');
+    
+    if (organizations.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="5" class="text-center py-6 opacity-60">No organizations found.</td>
+            </tr>
+        `;
+        return;
+    }
+
+    tbody.innerHTML = organizations.map(org => `
+        <tr>
+            <td>
+                <div class="flex items-center space-x-3">
+                    ${org.logo ? `
+                        <img src="${getFullMediaUrl(org.logo)}" alt="${org.name}" class="w-10 h-10 rounded-lg object-cover">
+                    ` : `
+                        <div class="w-10 h-10 bg-gradient-to-br from-green-400 to-green-600 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-building text-white"></i>
+                        </div>
+                    `}
+                    <div>
+                        <p class="font-semibold">${org.name}</p>
+                        ${org.description ? `<p class="text-sm opacity-60 mt-1">${org.description}</p>` : ''}
+                    </div>
+                </div>
+            </td>
+            <td>
+                <span class="font-mono text-sm bg-gray-700 px-2 py-1 rounded">${org.code || 'N/A'}</span>
+            </td>
+            <td>
+                <span class="font-semibold">${org.active_equbs_count || 0}</span>
+            </td>
+            
+            <td>
+                <div class="flex space-x-2">
+                    <button class="btn-secondary text-xs px-3 py-1 edit-organization" data-id="${org.id}">
+                        <i class="fas fa-edit mr-1"></i> Edit
+                    </button>
+                </div>
+            </td>
+        </tr>
+    `).join('');
+
+    addOrganizationActionListeners();
+}
+// Helper function to generate chart colors
+function generateChartColors(count) {
+    const baseColors = [
+        '#63d12f', '#49b11f', '#3b82f6', '#8b5cf6', '#f59e0b', 
+        '#ef4444', '#8b5cf6', '#06b6d4', '#84cc16', '#f97316',
+        '#ec4899', '#6b7280', '#14b8a6', '#f43f5e', '#10b981'
+    ];
+    
+    const colors = [];
+    for (let i = 0; i < count; i++) {
+        colors.push(baseColors[i % baseColors.length]);
+    }
+    return colors;
+}
+
+        // Event listener functions
+       // Update the addEqubActionListeners function (around line 1450)
+function addEqubActionListeners() {
+    // View equb details
+    document.querySelectorAll('.view-equb').forEach(button => {
+        button.addEventListener('click', async (e) => {
+            const equbId = e.target.closest('button').getAttribute('data-id');
+            await viewEqubDetails(equbId);
+        });
+    });
+
+    // Edit equb
+    document.querySelectorAll('.edit-equb').forEach(button => {
+        button.addEventListener('click', async (e) => {
+            const equbId = e.target.closest('button').getAttribute('data-id');
+            await editEqub(equbId);
+        });
+    });
+
+    // Manage members
+    document.querySelectorAll('.manage-members').forEach(button => {
+        button.addEventListener('click', async (e) => {
+            const equbId = e.target.closest('button').getAttribute('data-id');
+            await manageMembers(equbId);
+        });
+    });
+}
+
+
+
+        // Action functions
+        async function viewEqubDetails(equbId) {
+            showLoading();
+            try {
+                const data = await apiCall(API_ENDPOINTS.equbDetail(equbId));
+                renderEqubDetails(data.equb);
+                document.getElementById('equbDetailsModal').classList.add('active');
+            } catch (error) {
+                console.error('Failed to load equb details:', error);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function renderEqubDetails(equb) {
+            const content = document.getElementById('equbDetailsContent');
+            content.innerHTML = `
+                <div class="space-y-4">
+                    <div class="flex items-center space-x-4">
+                        <div class="w-16 h-16 bg-gradient-to-br from-blue-400 to-blue-600 rounded-xl flex items-center justify-center">
+                            <i class="fas fa-layer-group text-white text-2xl"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-lg font-bold">${equb.name || equb.name_en}</h4>
+                            <p class="opacity-60">Created: ${formatDate(equb.created_at)}</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <p class="font-semibold">Name (English)</p>
+                            <p>${equb.name || equb.name_en}</p>
+                        </div>
+                        <div>
+                            <p class="font-semibold">Category</p>
+                            <p><span class="badge badge-info">${equb.category?.name || 'N/A'}</span></p>
+                        </div>
+                        <div>
+                            <p class="font-semibold">Status</p>
+                            <p>${getStatusBadge(equb.status)}</p>
+                        </div>
+                        <div>
+                            <p class="font-semibold">Frequency</p>
+                            <p>${equb.frequency.charAt(0).toUpperCase() + equb.frequency.slice(1)}</p>
+                        </div>
+                        <div>
+                            <p class="font-semibold">Contribution</p>
+                            <p>${formatNumber(equb.contribution_amount)} Birr</p>
+                        </div>
+                        <div>
+                            <p class="font-semibold">Members</p>
+                            <p>${equb.active_members_count}/${equb.max_participants}</p>
+                        </div>
+                        <div>
+                            <p class="font-semibold">Total Pot</p>
+                            <p>${formatNumber(equb.contribution_amount * equb.max_participants)} Birr</p>
+                        </div>
+                        <div>
+                            <p class="font-semibold">Current Round</p>
+                            <p>${equb.current_round}/${equb.total_rounds}</p>
+                        </div>
+                        <div>
+                            <p class="font-semibold">Admin</p>
+                            <p>${equb.admin_user.name || equb.admin_user.email}</p>
+                        </div>
+                        <div>
+                            <p class="font-semibold">Invite Code</p>
+                            <p>${equb.invite_code}</p>
+                        </div>
+                        <div>
+                            <p class="font-semibold">Next Draw</p>
+                            <p>${formatDate(equb.next_draw_date)}</p>
+                        </div>
+                        <div>
+                            <p class="font-semibold">Organization</p>
+                            <p>${equb.organization?.name || 'N/A'}</p>
+                        </div>
+                    </div>
+                    ${equb.description ? `
+                        <div>
+                            <p class="font-semibold">Description</p>
+                            <p class="opacity-60">${equb.description}</p>
+                        </div>
+                    ` : ''}
+                    <div class="pt-4 border-t border-green-500/20">
+                        <h5 class="font-semibold mb-2">Current Cycle</h5>
+                        ${equb.current_cycle ? `
+                            <p>Round ${equb.current_cycle.round_number} - Started: ${formatDate(equb.current_cycle.start_date)}</p>
+                            <p>Total Collected: ${formatNumber(equb.current_cycle.total_collected)} Birr</p>
+                        ` : '<p>No active cycle</p>'}
+                    </div>
+                </div>
+            `;
+        }
+
+        async function editEqub(equbId) {
+    await loadEqubForEdit(equbId);
+}
+
+// Add event listeners for the edit functionality
+document.addEventListener('DOMContentLoaded', function() {
+    // Edit form submission
+    document.getElementById('editEqubForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const formData = new FormData(e.target);
+        await handleEditEqub(formData);
+    });
+    
+    
+    // Load categories and organizations for edit modal
+    const editEqubModal = document.getElementById('editEqubModal');
+    editEqubModal.addEventListener('click', async (e) => {
+        if (e.target === editEqubModal) {
+            // Modal is being opened, ensure dropdowns are populated
+            await loadEqubTypesForModal('editEqubType');
+            await loadOrganizationsForModal('editOrganization');
+        }
+    });
+});
+
+        // Add event listeners for the edit functionality
+document.addEventListener('DOMContentLoaded', function() {
+    // Edit form submission
+    document.getElementById('editEqubForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const formData = new FormData(e.target);
+        await handleEditEqub(formData);
+    });
+    
+    
+    loadCategoriesTable();
+    loadOrganizationsTable();
+    
+    // Edit category form submission
+    document.getElementById('editCategoryForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const formData = new FormData(e.target);
+        await handleEditCategory(formData);
+    });
+
+    document.getElementById('editOrganizationForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const formData = new FormData(e.target);
+        await handleEditOrganization(formData);
+    });
+    
+    // Edit logo removal
+    document.getElementById('editRemoveLogoBtn').addEventListener('click', removeEditLogo);
+
+    // Close edit modals
+    const editCategoryModal = document.getElementById('editCategoryModal');
+    const editOrganizationModal = document.getElementById('editOrganizationModal');
+    
+    window.addEventListener('click', (e) => {
+        if (e.target === editCategoryModal) {
+            editCategoryModal.classList.remove('active');
+        }
+        if (e.target === editOrganizationModal) {
+            editOrganizationModal.classList.remove('active');
+        }
+    });
+    // Load categories and organizations for edit modal
+    const editEqubModal = document.getElementById('editEqubModal');
+    editEqubModal.addEventListener('click', async (e) => {
+        if (e.target === editEqubModal) {
+            // Modal is being opened, ensure dropdowns are populated
+            await loadEqubTypesForModal('editEqubType');
+            await loadOrganizationsForModal('editOrganization');
+        }
+    });
+});
+
+
+
+        async function addMemberToEqub(equbId, email) {
+            showLoading();
+            try {
+                await apiCall(API_ENDPOINTS.addMember(equbId), {
+                    method: 'POST',
+                    body: JSON.stringify({ user_email: email })
+                });
+                
+                showToast('Member added successfully!');
+                document.getElementById('addMemberSection').classList.add('hidden');
+                document.getElementById('newMemberEmail').value = '';
+                
+                // Reload members
+                await manageMembers(equbId);
+            } catch (error) {
+                console.error('Failed to add member:', error);
+            } finally {
+                hideLoading();
+            }
+        }
+
+  function initializeDateInputs() {
+    const now = new Date();
+    
+    // Format for datetime-local input (YYYY-MM-DDTHH:MM)
+    const pad = (n) => String(n).padStart(2, '0');
+    const toDatetimeLocal = (d) => {
+        return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    };
+
+    // Set current datetime for minimum values
+    const currentDatetime = toDatetimeLocal(now);
+    
+    // Set start date to next hour (rounded up)
+    const startDefault = new Date(now.getTime() + 60 * 60 * 1000); // 1 hour from now
+    startDefault.setMinutes(0, 0, 0); // Round to next hour
+    
+    // Set first draw date to one week from start date
+    const firstDrawDefault = new Date(startDefault.getTime() + 7 * 24 * 60 * 60 * 1000);
+    firstDrawDefault.setHours(9, 0, 0, 0); // Set to 9:00 AM
+
+    // Get input elements
+    const startDateInput = document.getElementById('startDate');
+    const firstDrawDateInput = document.getElementById('firstDrawDate');
+
+    // Set minimum dates (cannot select past)
+    startDateInput.min = currentDatetime;
+    firstDrawDateInput.min = currentDatetime;
+
+    // Set default values
+    startDateInput.value = toDatetimeLocal(startDefault);
+    firstDrawDateInput.value = toDatetimeLocal(firstDrawDefault);
+}
+function localDatetimeToUTCISOString(localStr) {
+    try {
+        const dt = parseLocalDatetime(localStr);
+        if (!dt) return null;
+        return dt.toISOString();
+    } catch (e) {
+        console.error('Error converting date to UTC ISO:', e);
+        return null;
+    }
+}
+function validateEqubForm(formData) {
+    const errors = [];
+    const now = new Date();
+
+    // Check required fields
+    const requiredFields = ['name_en', 'contribution_amount', 'frequency', 'max_participants', 'start_date', 'first_draw_date'];
+    requiredFields.forEach(field => {
+        if (!formData.get(field)) {
+            errors.push(`${field.replace('_', ' ')} is required`);
+        }
+    });
+
+    // Check if dates are in the past
+    const startDate = parseLocalDatetime(formData.get('start_date'));
+    const firstDrawDate = parseLocalDatetime(formData.get('first_draw_date'));
+    
+    if (startDate && startDate < now) {
+        errors.push('Start date cannot be in the past');
+    }
+    
+    if (firstDrawDate && firstDrawDate < now) {
+        errors.push('First draw date cannot be in the past');
+    }
+
+    // Check if first draw date is after start date
+    if (firstDrawDate && startDate && firstDrawDate <= startDate) {
+        errors.push('First draw date must be after start date');
+    }
+
+    // Check contribution amount
+    const contribution = parseFloat(formData.get('contribution_amount'));
+    if (contribution <= 0) {
+        errors.push('Contribution amount must be positive');
+    }
+
+    // Check max participants
+    const maxParticipants = parseInt(formData.get('max_participants'));
+    if (maxParticipants < 2 || maxParticipants > 50) {
+        errors.push('Max participants must be between 2 and 50');
+    }
+const feePercentage = parseFloat(formData.get('fee_percentage'));
+if (feePercentage < 0 || feePercentage > 100) {
+    errors.push('Fee percentage must be between 0 and 100');
+}
+    return errors;
+}
+
+function setupDateValidation() {
+    const startDateInput = document.getElementById('startDate');
+    const firstDrawDateInput = document.getElementById('firstDrawDate');
+    
+    if (startDateInput) {
+        startDateInput.addEventListener('change', function() {
+            const selectedDate = parseLocalDatetime(this.value);
+            const now = new Date();
+            
+            if (selectedDate && selectedDate < now) {
+                showToast('Start date cannot be in the past', 'error');
+                this.value = ''; // Clear invalid value
+                // Reset to default (1 hour from now)
+                const defaultDate = new Date(now.getTime() + 60 * 60 * 1000);
+                defaultDate.setMinutes(0, 0, 0);
+                this.value = toDatetimeLocal(defaultDate);
+            }
+            
+            // Update first draw date minimum based on selected start date
+            if (firstDrawDateInput && selectedDate) {
+                firstDrawDateInput.min = this.value;
+                
+                // If first draw date is now earlier than start date, update it
+                const currentFirstDraw = parseLocalDatetime(firstDrawDateInput.value);
+                if (currentFirstDraw && currentFirstDraw <= selectedDate) {
+                    const newFirstDraw = new Date(selectedDate.getTime() + 24 * 60 * 60 * 1000); // 1 day after start
+                    newFirstDraw.setHours(9, 0, 0, 0);
+                    firstDrawDateInput.value = toDatetimeLocal(newFirstDraw);
+                }
+            }
+        });
+    }
+    
+    if (firstDrawDateInput) {
+        firstDrawDateInput.addEventListener('change', function() {
+            const selectedDate = parseLocalDatetime(this.value);
+            const now = new Date();
+            const startDate = parseLocalDatetime(startDateInput.value);
+            
+            if (selectedDate && selectedDate < now) {
+                showToast('First draw date cannot be in the past', 'error');
+                this.value = ''; // Clear invalid value
+                // Reset to default (1 week from start date or now)
+                const baseDate = startDate || new Date(now.getTime() + 24 * 60 * 60 * 1000);
+                const defaultDate = new Date(baseDate.getTime() + 7 * 24 * 60 * 60 * 1000);
+                defaultDate.setHours(9, 0, 0, 0);
+                this.value = toDatetimeLocal(defaultDate);
+            }
+            
+            if (startDate && selectedDate && selectedDate <= startDate) {
+                showToast('First draw date must be after start date', 'error');
+                this.value = ''; // Clear invalid value
+                // Set to 1 day after start date
+                const newDate = new Date(startDate.getTime() + 24 * 60 * 60 * 1000);
+                newDate.setHours(9, 0, 0, 0);
+                this.value = toDatetimeLocal(newDate);
+            }
+        });
+    }
+}
+
+
+// Helper function to format date for datetime-local input
+function toDatetimeLocal(date) {
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            // Load initial data
+            loadDashboardStats();
+            loadEqubs();
+            loadEqubTypesForModal();
+            loadOrganizationsForModal();
+            loadOrganizationsTable();
+            
+
+            // When organization selection changes in the main filters, restrict categories
+            const orgFilterEl = document.getElementById('organizationFilter');
+            if (orgFilterEl) {
+                orgFilterEl.addEventListener('change', async (e) => {
+                    // When org changes, load categories based on equbs for that org
+                    await loadCategoriesForOrganization(e.target.value, 'categoryFilter');
+                });
+            }
+
+            // When organization selection changes inside the Create Equb modal, restrict equb type options
+            const modalOrgEl = document.getElementById('organization');
+            if (modalOrgEl) {
+                modalOrgEl.addEventListener('change', async (e) => {
+                    await loadCategoriesForOrganization(e.target.value, 'equbType');
+                });
+            }
+
+            // Theme Toggle
+            const themeToggle = document.getElementById('themeToggle');
+            const body = document.body;
+
+            themeToggle.addEventListener('click', () => {
+                body.classList.toggle('light-mode');
+                localStorage.setItem('theme', body.classList.contains('light-mode') ? 'light' : 'dark');
+            });
+
+            // Load saved theme
+            if (localStorage.getItem('theme') === 'light') {
+                body.classList.add('light-mode');
+            }
+
+            // Mobile Menu Toggle
+            const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+            const sidebar = document.getElementById('sidebar');
+
+            mobileMenuBtn.addEventListener('click', () => {
+                sidebar.classList.toggle('active');
+            });
+
+            // Close sidebar when clicking outside on mobile
+            document.addEventListener('click', (e) => {
+                if (window.innerWidth < 768) {
+                    if (!sidebar.contains(e.target) && !mobileMenuBtn.contains(e.target)) {
+                        sidebar.classList.remove('active');
+                    }
+                }
+            });
+
+// Modal functionality
+const createEqubModal = document.getElementById('createEqubModal');
+const createCategoryModal = document.getElementById('createCategoryModal');
+const createOrganizationModal = document.getElementById('createOrganizationModal');
+const equbDetailsModal = document.getElementById('equbDetailsModal');
+const manageMembersModal = document.getElementById('manageMembersModal');
+
+const createEqubBtn = document.getElementById('createEqubBtn');
+const createCategoryBtn = document.getElementById('createCategoryBtn');
+const createOrganizationBtn = document.getElementById('createOrganizationBtn');
+
+const closeModalButtons = document.querySelectorAll('.close-modal');
+
+// Open modals
+createEqubBtn.addEventListener('click', () => {
+    createEqubModal.classList.add('active');
+    initializeDateInputs();
+    setupDateValidation();
+});
+
+createCategoryBtn.addEventListener('click', () => {
+    createCategoryModal.classList.add('active');
+});
+
+createOrganizationBtn.addEventListener('click', () => {
+    createOrganizationModal.classList.add('active');
+});
+
+// Close modals
+closeModalButtons.forEach(button => {
+    button.addEventListener('click', () => {
+        createEqubModal.classList.remove('active');
+        createCategoryModal.classList.remove('active');
+        createOrganizationModal.classList.remove('active');
+        equbDetailsModal.classList.remove('active');
+        editEqubModal.classList.remove('active');
+        manageMembersModal.classList.remove('active'); // Add this line
+    });
+});
+
+// Close modal when clicking outside
+window.addEventListener('click', (e) => {
+    if (e.target === createEqubModal) {
+        createEqubModal.classList.remove('active');
+    }
+    if (e.target === createCategoryModal) {
+        createCategoryModal.classList.remove('active');
+    }
+    if (e.target === createOrganizationModal) {
+        createOrganizationModal.classList.remove('active');
+    }
+    if (e.target === equbDetailsModal) {
+        equbDetailsModal.classList.remove('active');
+    }
+    if (e.target === editEqubModal) {
+        editEqubModal.classList.remove('active');
+    }
+    if (e.target === manageMembersModal) { // Add this block
+        manageMembersModal.classList.remove('active');
+    }
+});
+
+// Category form submission
+document.getElementById('createCategoryForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+    await createCategory(formData);
+});
+
+// Organization form submission
+document.getElementById('createOrganizationForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+    await createOrganization(formData);
+});
+document.getElementById('removeLogoBtn').addEventListener('click', removeLogo);
+document.getElementById('editEqubForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const formData = new FormData(e.target);
+        await handleEditEqub(formData);
+    });
+    
+    document.getElementById('editEqubModal').addEventListener('click', async (e) => {
+        if (e.target === document.getElementById('editEqubModal')) {
+            // Ensure dropdowns are populated when modal is opened
+            await loadEqubTypesForModal('editEqubType');
+            await loadOrganizationsForModal('editOrganization');
+        }
+    });
+    document.addEventListener('click', async (e) => {
+        if (e.target.closest('.edit-equb')) {
+            await loadEqubTypesForModal('editEqubType');
+            await loadOrganizationsForModal('editOrganization');
+        }
+    });
+ 
+// Enhanced form submission handler
+document.getElementById('createEqubForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    showLoading();
+    
+    try {
+        const formData = new FormData(e.target);
+        
+        // Validate form with enhanced date checking
+        const errors = validateEqubForm(formData);
+        if (errors.length > 0) {
+            showToast(errors.join(', '), 'error');
+            hideLoading();
+            return;
+        }
+
+        // Convert form data to object
+        const data = Object.fromEntries(formData);
+        
+        // Convert date strings to ISO format using the new function
+        if (data.start_date) {
+            const isoStart = localDatetimeToUTCISOString(data.start_date);
+            if (isoStart) data.start_date = isoStart;
+        }
+        if (data.first_draw_date) {
+            const isoFirst = localDatetimeToUTCISOString(data.first_draw_date);
+            if (isoFirst) data.first_draw_date = isoFirst;
+        }
+
+        // Convert numeric fields
+        data.contribution_amount = parseFloat(data.contribution_amount);
+        data.max_participants = parseInt(data.max_participants);
+        data.fee_percentage = parseFloat(data.fee_percentage);
+        // Map frontend form keys to backend expected keys
+        if (data.equb_type) {
+            const cid = data.equb_type;
+            if (cid) {
+                // Verify category exists in loaded categories to avoid sending invalid FK
+                const exists = categories.some(c => c.id === cid || String(c.id) === String(cid));
+                if (exists) data.category_id = cid;
+            }
+            delete data.equb_type;
+        }
+
+        if (data.organization) {
+            const oid = data.organization;
+            if (oid) {
+                const existsOrg = organizations.some(o => o.id === oid || String(o.id) === String(oid));
+                if (existsOrg) data.organization_id = oid;
+            }
+            delete data.organization;
+        }
+
+        // Remove empty optional fields
+        const optionalFields = ['name_am', 'name_or', 'name_ti', 'description'];
+        optionalFields.forEach(field => {
+            if (data[field] === '') {
+                delete data[field];
+            }
+        });
+
+        const response = await apiCall(API_ENDPOINTS.equbCreate, {
+            method: 'POST',
+            body: JSON.stringify(data)
+        });
+        
+        if (response.success) {
+            showToast('Equb created successfully!');
+            document.getElementById('createEqubModal').classList.remove('active');
+            e.target.reset();
+            initializeDateInputs(); // Reset to default dates
+            
+            // Reload data
+            loadDashboardStats();
+            loadEqubs();
+        } else {
+            showToast(response.message || 'Failed to create equb', 'error');
+        }
+    } catch (error) {
+        console.error('Failed to create equb:', error);
+        showToast('Failed to create equb: ' + error.message, 'error');
+    } finally {
+        hideLoading();
+    }
+});
+            // Search functionality
+            let searchTimeout;
+            document.getElementById('equbSearch').addEventListener('input', (e) => {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(() => {
+                    const searchTerm = e.target.value;
+                    loadEqubs(1, { ...currentFilters, search: searchTerm });
+                }, 500);
+            });
+
+            // Filter functionality
+            // Filter functionality
+document.getElementById('applyFilters').addEventListener('click', () => {
+    const filters = {
+        status: document.getElementById('statusFilter').value,
+        category: document.getElementById('categoryFilter').value,
+        frequency: document.getElementById('frequencyFilter').value,
+        organization: document.getElementById('organizationFilter').value
+    };
+    
+    // Remove empty filters
+    Object.keys(filters).forEach(key => {
+        if (!filters[key]) delete filters[key];
+    });
+    // Translate special uncategorized option into backend-friendly param
+    if (filters.category === '__org_uncategorized__') {
+        // Use Django-style isnull param; if backend doesn't support it, it will be ignored.
+        filters['category__isnull'] = 'true';
+        delete filters.category;
+    }
+
+    loadEqubs(1, filters);
+});
+
+document.getElementById('clearFilters').addEventListener('click', () => {
+    document.getElementById('statusFilter').value = '';
+    document.getElementById('categoryFilter').value = '';
+    document.getElementById('frequencyFilter').value = '';
+    document.getElementById('organizationFilter').value = '';
+    loadEqubs(1, {});
+});
+
+            document.getElementById('clearFilters').addEventListener('click', () => {
+                document.getElementById('statusFilter').value = '';
+                document.getElementById('categoryFilter').value = '';
+                document.getElementById('frequencyFilter').value = '';
+                document.getElementById('adminFilter').value = '';
+                loadEqubs(1, {});
+            });
+
+            // Export functionality
+            document.getElementById('exportEqubs').addEventListener('click', exportSelectedEqubs);
+
+            // Select All Checkbox
+            const selectAllCheckbox = document.getElementById('selectAll');
+            selectAllCheckbox.addEventListener('change', (e) => {
+                const checkboxes = document.querySelectorAll('.equbCheckbox');
+                checkboxes.forEach(checkbox => {
+                    checkbox.checked = e.target.checked;
+                });
+            });
+        });
+    </script>
+</body>
+</html>

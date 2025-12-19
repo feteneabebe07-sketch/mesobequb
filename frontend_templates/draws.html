@@ -1,0 +1,1582 @@
+
+<!-- draws.html -->
+{% extends "base.html" %}
+{% load static humanize %}
+
+{% block content %}
+    <!-- Main Content -->
+    <main class="main-content ml-0 lg:ml-64 p-4 lg:p-8 transition-all duration-300">
+        <div id="view-draws">
+            <!-- Top Bar -->
+            <div class="flex flex-wrap items-center justify-between mb-8 gap-4">
+                <div>
+                    <h2 class="text-3xl font-bold mb-2">Draws Management</h2>
+                    <p class="opacity-60">Manage and monitor all equb draws, winners, and scheduled events</p>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <!-- Process Scheduled Draws Button -->
+                    <button id="processScheduledDraws">
+                        
+                    </button>
+                    
+                    <!-- Export Button -->
+                    <button id="exportDraws" class="btn-secondary">
+                        <i class="fas fa-download mr-2"></i>
+                        Export
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <!-- Total Draws -->
+                <div class="glass-card p-6 rounded-2xl stat-card hover-lift">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-14 h-14 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl flex items-center justify-center icon-pulse">
+                            <i class="fas fa-trophy text-white text-2xl"></i>
+                        </div>
+                        <span class="badge badge-success">+{{ completed_draws }} completed</span>
+                    </div>
+                    <h3 class="text-3xl font-bold mb-1">{{ total_draws|intcomma }}</h3>
+                    <p class="opacity-60 text-sm">Total Draws</p>
+                    <div class="progress-bar mt-3">
+                        <div class="progress-fill" style="width: {% widthratio completed_draws total_draws 100 %}%"></div>
+                    </div>
+                </div>
+
+                <!-- Total Amount Won -->
+                <div class="glass-card p-6 rounded-2xl stat-card hover-lift">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-14 h-14 bg-gradient-to-br from-green-500 to-green-600 rounded-xl flex items-center justify-center icon-pulse">
+                            <i class="fas fa-money-bill-wave text-white text-2xl"></i>
+                        </div>
+                        <span class="badge badge-success">Active</span>
+                    </div>
+                    <h3 class="text-3xl font-bold mb-1">Birr {{ total_amount_won|intcomma }}</h3>
+                    <p class="opacity-60 text-sm">Total Amount Won</p>
+                    <div class="progress-bar mt-3">
+                        <div class="progress-fill" style="width: 75%"></div>
+                    </div>
+                </div>
+
+                <!-- Pending Draws -->
+                <div class="glass-card p-6 rounded-2xl stat-card hover-lift">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-14 h-14 bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl flex items-center justify-center icon-pulse">
+                            <i class="fas fa-clock text-white text-2xl"></i>
+                        </div>
+                        <span class="badge badge-warning">Scheduled</span>
+                    </div>
+                    <h3 class="text-3xl font-bold mb-1">{{ pending_draws|intcomma }}</h3>
+                    <p class="opacity-60 text-sm">Pending Draws</p>
+                    <div class="progress-bar mt-3">
+                        <div class="progress-fill" style="width: {% widthratio pending_draws total_draws 100 %}%"></div>
+                    </div>
+                </div>
+
+                <!-- Success Rate -->
+                <div class="glass-card p-6 rounded-2xl stat-card hover-lift">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-14 h-14 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center icon-pulse">
+                            <i class="fas fa-chart-line text-white text-2xl"></i>
+                        </div>
+                        <span class="badge badge-info">Rate</span>
+                    </div>
+                    <h3 class="text-3xl font-bold mb-1">
+                        {% if total_draws > 0 %}
+                            {% widthratio completed_draws total_draws 100 %}%
+                        {% else %}
+                            0%
+                        {% endif %}
+                    </h3>
+                    <p class="opacity-60 text-sm">Success Rate</p>
+                    <div class="progress-bar mt-3">
+                        <div class="progress-fill" style="width: {% if total_draws > 0 %}{% widthratio completed_draws total_draws 100 %}%{% else %}0%{% endif %}"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Winners -->
+            <div class="glass-card p-6 rounded-2xl hover-lift mb-8">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-xl font-bold">Recent Winners</h3>
+                    <span class="badge badge-success">{{ recent_winners|length }}</span>
+                </div>
+                <div class="space-y-4">
+                    {% for draw in recent_winners %}
+                    <div class="p-4 bg-green-500/10 rounded-xl border border-green-500/20">
+                        <div class="flex items-center space-x-3 mb-3">
+                            <div class="w-10 h-10 bg-gradient-to-br from-green-400 to-green-600 rounded-full flex items-center justify-center">
+                                <i class="fas fa-crown text-white text-sm"></i>
+                            </div>
+                            <div class="flex-1">
+                                <p class="font-semibold text-sm">{{ draw.winner_user.full_name }}</p>
+                                <p class="text-xs opacity-60">{{ draw.winner_user.email }}</p>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-center text-sm">
+                            <span class="opacity-60">{{ draw.equb.name_en|default:draw.cycle.equb.name_en }}</span>
+                            <span class="font-bold text-green-400">Birr {{ draw.amount|intcomma }}</span>
+                        </div>
+                        <div class="text-xs opacity-50 mt-2">
+                            {{ draw.draw_date|date:"M j, g:i A" }}
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="text-center py-8 opacity-60">
+                        <i class="fas fa-trophy text-3xl mb-3"></i>
+                        <p>No recent winners</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+<!-- Active Cycles with Preselected Winners -->
+<div class="glass-card p-6 rounded-2xl hover-lift mb-8">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h3 class="text-xl font-bold mb-1">Active Cycles with Preselected Winners</h3>
+            <p class="text-sm opacity-60">Manage preselected winners for active cycles</p>
+        </div>
+        <button id="refreshActiveCycles" class="btn-secondary p-2 rounded-lg">
+            <i class="fas fa-sync-alt"></i>
+        </button>
+    </div>
+
+    <div id="activeCyclesContainer">
+        <!-- Dynamic content will be loaded here -->
+        <div class="text-center py-8 opacity-60">
+            <div class="loading-spinner mx-auto mb-4"></div>
+            <p>Loading active cycles...</p>
+        </div>
+    </div>
+</div>
+
+<!-- Preselected Daily Winners List -->
+<div class="glass-card p-6 rounded-2xl hover-lift mb-8">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h3 class="text-xl font-bold mb-1">Preselected Daily Winners</h3>
+            <p class="text-sm opacity-60">View and manage all preselected daily winners</p>
+        </div>
+        <div class="flex space-x-2">
+            <button id="exportPreselectedWinners" class="btn-secondary">
+                <i class="fas fa-download mr-2"></i>
+                Export
+            </button>
+            <button id="refreshPreselectedWinners" class="btn-secondary p-2 rounded-lg">
+                <i class="fas fa-sync-alt"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="mb-6">
+        <div class="flex flex-wrap gap-4 items-center">
+            <div class="relative">
+                <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 opacity-60"></i>
+                <input type="text" id="preselectedSearch" placeholder="Search winners..." 
+                       class="pl-10 pr-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:border-green-500 transition-colors">
+            </div>
+            <select id="preselectedStatusFilter" class="px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:border-green-500">
+                <option value="">All Status</option>
+                <option value="active">Active Cycles</option>
+                <option value="completed">Completed Cycles</option>
+            </select>
+            <select id="preselectedEqubFilter" class="px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:border-green-500">
+                <option value="">All Equbs</option>
+            </select>
+        </div>
+    </div>
+
+    <div id="preselectedWinnersContainer">
+        <!-- Dynamic content will be loaded here -->
+        <div class="text-center py-8 opacity-60">
+            <div class="loading-spinner mx-auto mb-4"></div>
+            <p>Loading preselected winners...</p>
+        </div>
+    </div>
+</div>
+            <!-- Manual Winner Selection Section -->
+            <div class="glass-card p-6 rounded-2xl hover-lift mb-8">
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h3 class="text-xl font-bold mb-1">Manual Winner Selection</h3>
+                        <p class="text-sm opacity-60">Preselect winners for upcoming draws</p>
+                    </div>
+                    <button id="refreshManualSelection" class="btn-secondary p-2 rounded-lg">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                </div>
+
+                <!-- Equb Selection -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium mb-2">Select Equb for Winner Selection</label>
+                    <select id="equbSelection" class="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:border-green-500">
+                        <option value="">Choose an Equb...</option>
+                    </select>
+                </div>
+
+                <!-- Manual Selection Tabs -->
+                <div class="mb-6">
+                    <div class="border-b border-gray-700">
+                        <nav class="-mb-px flex space-x-8">
+                            <button id="dailyTab" class="manual-tab active py-2 px-1 border-b-2 border-green-500 font-medium text-sm text-green-500">
+                                Daily Equbs (7 Winners)
+                            </button>
+                            <button id="weeklyTab" class="manual-tab py-2 px-1 border-b-2 border-transparent font-medium text-sm text-gray-400 hover:text-gray-300">
+                                Weekly Equbs (1 Winner)
+                            </button>
+                            <button id="monthlyTab" class="manual-tab py-2 px-1 border-b-2 border-transparent font-medium text-sm text-gray-400 hover:text-gray-300">
+                                Monthly Equbs (1 Winner)
+                            </button>
+                        </nav>
+                    </div>
+                </div>
+
+                <!-- Daily Equb Winner Selection (7 Winners) -->
+                <div id="dailySelection" class="manual-selection-content active">
+                    <div class="mb-4">
+                        <p class="text-sm opacity-60 mb-4">Select 7 winners for daily equb draw. Drag to reorder winners.</p>
+                        
+                        <!-- Eligible Members List -->
+                        <div class="mb-4">
+                            <h4 class="font-semibold mb-3">Eligible Members</h4>
+                            <div id="dailyEligibleMembers" class="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-60 overflow-y-auto p-2 border border-gray-700 rounded-lg">
+                                <!-- Dynamic content will be loaded here -->
+                            </div>
+                        </div>
+
+                        <!-- Selected Winners (7 positions) -->
+                        <div class="mb-4">
+                            <h4 class="font-semibold mb-3">Selected Winners (Order Matters)</h4>
+                            <div id="dailySelectedWinners" class="space-y-2">
+                                <!-- 7 winner slots will be populated here -->
+                                {% for i in "1234567" %}
+                                <div class="winner-slot p-3 border-2 border-dashed border-gray-600 rounded-lg text-center" data-order="{{ i }}">
+                                    <div class="text-sm opacity-60">Winner #{{ i }}</div>
+                                    <div class="winner-content mt-1"></div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <button id="saveDailyWinners" class="btn-primary w-full" disabled>
+                            <i class="fas fa-save mr-2"></i>
+                            Save 7 Winners Selection
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Weekly Equb Winner Selection (1 Winner) -->
+                <div id="weeklySelection" class="manual-selection-content hidden">
+                    <div class="mb-4">
+                        <p class="text-sm opacity-60 mb-4">Select 1 winner for weekly equb draw.</p>
+                        
+                        <!-- Eligible Members List -->
+                        <div class="mb-4">
+                            <h4 class="font-semibold mb-3">Eligible Members</h4>
+                            <div id="weeklyEligibleMembers" class="space-y-2 max-h-60 overflow-y-auto p-2 border border-gray-700 rounded-lg">
+                                <!-- Dynamic content will be loaded here -->
+                            </div>
+                        </div>
+
+                        <!-- Selected Winner -->
+                        <div class="mb-4">
+                            <h4 class="font-semibold mb-3">Selected Winner</h4>
+                            <div id="weeklySelectedWinner" class="p-4 border-2 border-dashed border-gray-600 rounded-lg text-center">
+                                <div class="text-sm opacity-60">No winner selected</div>
+                                <div class="winner-content mt-1"></div>
+                            </div>
+                        </div>
+
+                        <button id="saveWeeklyWinner" class="btn-primary w-full" disabled>
+                            <i class="fas fa-save mr-2"></i>
+                            Save Weekly Winner
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Monthly Equb Winner Selection (1 Winner) -->
+                <div id="monthlySelection" class="manual-selection-content hidden">
+                    <div class="mb-4">
+                        <p class="text-sm opacity-60 mb-4">Select 1 winner for monthly equb draw.</p>
+                        
+                        <!-- Eligible Members List -->
+                        <div class="mb-4">
+                            <h4 class="font-semibold mb-3">Eligible Members</h4>
+                            <div id="monthlyEligibleMembers" class="space-y-2 max-h-60 overflow-y-auto p-2 border border-gray-700 rounded-lg">
+                                <!-- Dynamic content will be loaded here -->
+                            </div>
+                        </div>
+
+                        <!-- Selected Winner -->
+                        <div class="mb-4">
+                            <h4 class="font-semibold mb-3">Selected Winner</h4>
+                            <div id="monthlySelectedWinner" class="p-4 border-2 border-dashed border-gray-600 rounded-lg text-center">
+                                <div class="text-sm opacity-60">No winner selected</div>
+                                <div class="winner-content mt-1"></div>
+                            </div>
+                        </div>
+
+                        <button id="saveMonthlyWinner" class="btn-primary w-full" disabled>
+                            <i class="fas fa-save mr-2"></i>
+                            Save Monthly Winner
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filters and Search -->
+            <div class="glass-card p-6 rounded-2xl mb-6">
+                <div class="flex flex-wrap gap-4 items-center justify-between">
+                    <div class="flex flex-wrap gap-4 items-center">
+                        <!-- Search -->
+                        <div class="relative">
+                            <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 opacity-60"></i>
+                            <input type="text" id="searchInput" placeholder="Search draws..." 
+                                   class="pl-10 pr-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:border-green-500 transition-colors">
+                        </div>
+
+                        <!-- Status Filter -->
+                        <select id="statusFilter" class="px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:border-green-500">
+                            <option value="">All Status</option>
+                            <option value="completed">Completed</option>
+                            <option value="pending">Pending</option>
+                        </select>
+
+                        <!-- Date Range Filter -->
+                        <select id="dateRangeFilter" class="px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:border-green-500">
+                            <option value="">All Time</option>
+                            <option value="today">Today</option>
+                            <option value="week">This Week</option>
+                            <option value="month">This Month</option>
+                        </select>
+                    </div>
+
+                    <div class="flex items-center space-x-2">
+                        <span class="text-sm opacity-60" id="resultsCount">Loading...</span>
+                        <button id="refreshDraws" class="btn-secondary p-2 rounded-lg">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Draws Table -->
+            <div class="glass-card p-6 rounded-2xl hover-lift mb-8">
+                <div class="overflow-x-auto">
+                    <table class="custom-table">
+                        <thead>
+                            <tr>
+                                <th>Winner</th>
+                                <th>Equb</th>
+                                <th>Round</th>
+                                <th>Amount</th>
+                                <th>Draw Date</th>
+                                <th>Status</th>
+                                
+                            </tr>
+                        </thead>
+                        <tbody id="drawsTableBody">
+                            <!-- Dynamic content will be loaded here -->
+                            <tr>
+                                <td colspan="7" class="text-center py-8">
+                                    <div class="loading-spinner mx-auto mb-4"></div>
+                                    <p class="opacity-60">Loading draws...</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <div class="flex items-center justify-between mt-6 pt-6 border-t border-gray-700">
+                    <div class="text-sm opacity-60" id="paginationInfo">
+                        Showing 0 of 0 draws
+                    </div>
+                    <div class="flex space-x-2" id="paginationControls">
+                        <!-- Pagination buttons will be loaded here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    <!-- Draw Details Modal -->
+    <div id="drawDetailsModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="glass-card p-6 rounded-2xl max-w-4xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-2xl font-bold">Draw Details</h3>
+                <button id="closeDrawModal" class="text-gray-400 hover:text-white">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <div id="drawModalContent">
+                <!-- Dynamic content will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Manual Draw Modal -->
+    <div id="manualDrawModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="glass-card p-6 rounded-2xl max-w-md w-full">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-2xl font-bold">Manual Draw</h3>
+                <button id="closeManualDrawModal" class="text-gray-400 hover:text-white">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <div id="manualDrawContent">
+                <!-- Dynamic content will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let currentPage = 1;
+        let totalPages = 1;
+        let currentFilters = {};
+        let currentEqubId = null;
+        let currentEqubType = null;
+
+        // Initialize when DOM is loaded
+        document.addEventListener('DOMContentLoaded', function() {
+    // Existing initialization
+    loadDraws();
+    loadEqubsForSelection();
+    setupEventListeners();
+    setupManualSelectionListeners();
+    updateCurrentTime();
+    
+    // New initialization for the added sections
+    loadActiveCycles();
+    loadPreselectedWinners();
+    loadEqubsForPreselectedFilter();
+    
+    // Add event listeners for new refresh buttons
+    document.getElementById('refreshActiveCycles').addEventListener('click', loadActiveCycles);
+    document.getElementById('refreshPreselectedWinners').addEventListener('click', loadPreselectedWinners);
+    document.getElementById('exportPreselectedWinners').addEventListener('click', exportPreselectedWinners);
+    
+    // Add event listeners for new filters
+    document.getElementById('preselectedSearch').addEventListener('input', debounce(loadPreselectedWinners, 300));
+    document.getElementById('preselectedStatusFilter').addEventListener('change', loadPreselectedWinners);
+    document.getElementById('preselectedEqubFilter').addEventListener('change', loadPreselectedWinners);
+});
+function loadActiveCycles() {
+    fetch('/admin-portal/api/cycles/active-with-preselected/')
+        .then(response => response.json())
+        .then(data => {
+            updateActiveCyclesDisplay(data.cycles);
+        })
+        .catch(error => {
+            console.error('Error loading active cycles:', error);
+            showNotification('Error loading active cycles', 'error');
+        });
+}
+
+function updateActiveCyclesDisplay(cycles) {
+    const container = document.getElementById('activeCyclesContainer');
+    
+    if (!cycles || cycles.length === 0) {
+        container.innerHTML = `
+            <div class="text-center py-8 opacity-60">
+                <i class="fas fa-calendar-times text-3xl mb-3"></i>
+                <p>No active cycles with preselected winners</p>
+            </div>
+        `;
+        return;
+    }
+
+    container.innerHTML = cycles.map(cycle => `
+        <div class="border border-gray-700 rounded-lg p-4 mb-4">
+            <div class="flex justify-between items-start mb-4">
+                <div>
+                    <h4 class="font-bold text-lg">${cycle.equb_name}</h4>
+                    <p class="text-sm opacity-60">Round ${cycle.round_number} • ${cycle.frequency}</p>
+                    <p class="text-xs opacity-50">Cycle ID: ${cycle.id}</p>
+                </div>
+                <div class="text-right">
+                    <span class="badge ${cycle.status === 'active' ? 'badge-success' : 'badge-warning'}">
+                        ${cycle.status}
+                    </span>
+                    <div class="text-xs opacity-60 mt-1">
+                        ${new Date(cycle.start_date).toLocaleDateString()}
+                    </div>
+                </div>
+            </div>
+            
+            ${cycle.preselected_winners && cycle.preselected_winners.length > 0 ? `
+                <div class="mb-3">
+                    <h5 class="font-semibold mb-2 text-green-400">Preselected Winners</h5>
+                    <div class="space-y-2">
+                        ${cycle.preselected_winners.map(winner => `
+                            <div class="flex justify-between items-center p-2 bg-green-500/10 rounded border border-green-500/20">
+                                <div>
+                                    <span class="font-medium">${winner.order ? `#${winner.order}` : 'Winner'}:</span>
+                                    <span class="ml-2">${winner.member_name}</span>
+                                    <span class="text-xs opacity-60 ml-2">${winner.member_email}</span>
+                                </div>
+                                <div class="flex space-x-2">
+                                    <button onclick="removePreselectedWinner('${cycle.id}', '${winner.member_id}', '${winner.order || ''}')" 
+                                            class="text-red-400 hover:text-red-300 text-xs p-1" title="Remove Winner">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            ` : `
+                <div class="text-center py-4 opacity-60">
+                    <i class="fas fa-user-slash text-2xl mb-2"></i>
+                    <p>No preselected winners</p>
+                </div>
+            `}
+            
+            <div class="flex justify-between items-center pt-3 border-t border-gray-700">
+                <span class="text-sm opacity-60">
+                    ${cycle.preselected_winners ? cycle.preselected_winners.length : 0} winner(s) preselected
+                </span>
+                <div class="flex space-x-2">
+                    <button onclick="viewCycleDetails('${cycle.id}')" class="btn-secondary text-xs px-3 py-1">
+                        <i class="fas fa-eye mr-1"></i>Details
+                    </button>
+                    ${cycle.status === 'active' ? `
+                        <button onclick="conductCycleDraw('${cycle.id}')" class="btn-primary text-xs px-3 py-1">
+                            <i class="fas fa-play mr-1"></i>Run Draw
+                        </button>
+                    ` : ''}
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+// Load Preselected Daily Winners List
+function loadPreselectedWinners() {
+    const search = document.getElementById('preselectedSearch').value;
+    const status = document.getElementById('preselectedStatusFilter').value;
+    const equb = document.getElementById('preselectedEqubFilter').value;
+
+    const params = new URLSearchParams({
+        search: search,
+        status: status,
+        equb: equb
+    });
+
+    fetch(`/admin-portal/api/preselected-daily-winners/?${params}`)
+        .then(response => response.json())
+        .then(data => {
+            updatePreselectedWinnersDisplay(data.winners);
+        })
+        .catch(error => {
+            console.error('Error loading preselected winners:', error);
+            showNotification('Error loading preselected winners', 'error');
+        });
+}
+
+function updatePreselectedWinnersDisplay(winners) {
+    const container = document.getElementById('preselectedWinnersContainer');
+    
+    if (!winners || winners.length === 0) {
+        container.innerHTML = `
+            <div class="text-center py-8 opacity-60">
+                <i class="fas fa-user-times text-3xl mb-3"></i>
+                <p>No preselected winners found</p>
+            </div>
+        `;
+        return;
+    }
+
+    container.innerHTML = `
+        <div class="overflow-x-auto">
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th>Order</th>
+                        <th>Member</th>
+                        <th>Equb</th>
+                        <th>Round</th>
+                        <th>Cycle Status</th>
+                        <th>Created</th>
+                        
+                    </tr>
+                </thead>
+                <tbody>
+                    ${winners.map(winner => `
+                        <tr>
+                            <td class="text-center font-bold">#${winner.order}</td>
+                            <td>
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-8 h-8 bg-gradient-to-br from-green-400 to-green-600 rounded-full flex items-center justify-center">
+                                        <i class="fas fa-user text-white text-xs"></i>
+                                    </div>
+                                    <div>
+                                        <p class="font-semibold">${winner.member_name}</p>
+                                        <p class="text-xs opacity-60">${winner.member_email}</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="font-semibold">${winner.equb_name}</td>
+                            <td>
+                                <span class="badge badge-info">Round ${winner.round_number}</span>
+                            </td>
+                            <td>
+                                <span class="badge ${winner.cycle_status === 'active' ? 'badge-success' : 'badge-warning'}">
+                                    ${winner.cycle_status}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="text-sm">
+                                    <div>${new Date(winner.created_at).toLocaleDateString()}</div>
+                                    <div class="text-xs opacity-60">${new Date(winner.created_at).toLocaleTimeString()}</div>
+                                </div>
+                            </td>
+                            <td>
+                               
+                            </td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+        </div>
+    `;
+}
+
+// Additional helper functions
+function removePreselectedWinner(cycleId, memberId, order) {
+    if (!confirm('Are you sure you want to remove this preselected winner?')) {
+        return;
+    }
+
+    fetch(`/admin-portal/api/cycles/${cycleId}/remove-preselected-winner/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': getCSRFToken(),
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            member_id: memberId,
+            order: order
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showNotification(data.message, 'success');
+            loadActiveCycles();
+            loadPreselectedWinners();
+        } else {
+            showNotification(data.message, 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error removing preselected winner:', error);
+        showNotification('Error removing preselected winner', 'error');
+    });
+}
+
+function conductCycleDraw(cycleId) {
+    if (!confirm('Are you sure you want to conduct the draw for this cycle now?')) {
+        return;
+    }
+
+    fetch(`/admin-portal/api/cycles/${cycleId}/conduct-draw/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': getCSRFToken(),
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showNotification(data.message, 'success');
+            loadActiveCycles();
+            loadDraws();
+        } else {
+            showNotification(data.message, 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error conducting draw:', error);
+        showNotification('Error conducting draw', 'error');
+    });
+}
+
+function viewCycleDetails(cycleId) {
+    // Implementation for viewing cycle details
+    showNotification(`Viewing cycle details for ${cycleId}`, 'info');
+    // You can implement a modal or redirect to cycle details page
+}
+
+// Load equbs for filter
+function loadEqubsForPreselectedFilter() {
+    fetch('/admin-portal/api/equbs/?status=active')
+        .then(response => response.json())
+        .then(data => {
+            const select = document.getElementById('preselectedEqubFilter');
+            select.innerHTML = '<option value="">All Equbs</option>';
+            
+            data.equbs.forEach(equb => {
+                const option = document.createElement('option');
+                option.value = equb.id;
+                option.textContent = equb.name;
+                select.appendChild(option);
+            });
+        })
+        .catch(error => {
+            console.error('Error loading equbs for filter:', error);
+        });
+}
+        function loadDraws(page = 1) {
+            const search = document.getElementById('searchInput').value;
+            const status = document.getElementById('statusFilter').value;
+            const dateRange = document.getElementById('dateRangeFilter').value;
+
+            currentFilters = { search, status, dateRange };
+            currentPage = page;
+
+            const params = new URLSearchParams({
+                page: page,
+                search: search,
+                status: status,
+                date_range: dateRange
+            });
+
+            fetch(`/admin-portal/api/draws/?${params}`)
+                .then(response => response.json())
+                .then(data => {
+                    updateDrawsTable(data.draws);
+                    updatePagination(data);
+                })
+                .catch(error => {
+                    console.error('Error loading draws:', error);
+                    showNotification('Error loading draws', 'error');
+                });
+        }
+
+        function updateDrawsTable(draws) {
+            const tbody = document.getElementById('drawsTableBody');
+            
+            if (draws.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="text-center py-8 opacity-60">
+                            <i class="fas fa-inbox text-3xl mb-3"></i>
+                            <p>No draws found</p>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = draws.map(draw => `
+                <tr>
+                    <td>
+                        <div class="flex items-center space-x-3">
+                            <div class="w-8 h-8 bg-gradient-to-br from-green-400 to-green-600 rounded-full flex items-center justify-center">
+                                <i class="fas fa-user text-white text-xs"></i>
+                            </div>
+                            <div>
+                                <p class="font-semibold">${draw.winner.name}</p>
+                                
+                            </div>
+                        </div>
+                    </td>
+                    <td class="font-semibold">${draw.equb.name}</td>
+                    <td>
+                        <span class="badge badge-info">Round ${draw.round_number}</span>
+                    </td>
+                    <td class="font-bold text-green-400">Birr ${parseFloat(draw.amount).toLocaleString()}</td>
+                    <td>
+                        <div class="text-sm">
+                            <div>${new Date(draw.draw_date).toLocaleDateString()}</div>
+                            <div class="text-xs opacity-60">${new Date(draw.draw_date).toLocaleTimeString()}</div>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge ${draw.status === 'completed' ? 'badge-success' : 'badge-warning'}">
+                            ${draw.status}
+                        </span>
+                    </td>
+                    <td>
+                       
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function updatePagination(data) {
+            totalPages = data.total_pages;
+            currentPage = data.current_page;
+            
+            document.getElementById('resultsCount').textContent = 
+                `Showing ${data.draws.length} of ${data.total_count} draws`;
+            
+            const paginationControls = document.getElementById('paginationControls');
+            let paginationHTML = '';
+            
+            // Previous button
+            if (currentPage > 1) {
+                paginationHTML += `<button onclick="loadDraws(${currentPage - 1})" class="btn-secondary px-3 py-1 text-sm">
+                    <i class="fas fa-chevron-left"></i>
+                </button>`;
+            }
+            
+            // Page numbers
+            for (let i = 1; i <= totalPages; i++) {
+                if (i === currentPage) {
+                    paginationHTML += `<button class="btn-primary px-3 py-1 text-sm">${i}</button>`;
+                } else if (i >= currentPage - 2 && i <= currentPage + 2) {
+                    paginationHTML += `<button onclick="loadDraws(${i})" class="btn-secondary px-3 py-1 text-sm">${i}</button>`;
+                }
+            }
+            
+            // Next button
+            if (currentPage < totalPages) {
+                paginationHTML += `<button onclick="loadDraws(${currentPage + 1})" class="btn-secondary px-3 py-1 text-sm">
+                    <i class="fas fa-chevron-right"></i>
+                </button>`;
+            }
+            
+            paginationControls.innerHTML = paginationHTML;
+        }
+
+        function loadEqubsForSelection() {
+            fetch('/admin-portal/api/equbs/?status=active')
+                .then(response => response.json())
+                .then(data => {
+                    updateEqubSelection(data.equbs);
+                })
+                .catch(error => {
+                    console.error('Error loading equbs:', error);
+                });
+        }
+
+        function updateEqubSelection(equbs) {
+            const select = document.getElementById('equbSelection');
+            
+            select.innerHTML = '<option value="">Choose an Equb...</option>';
+            
+            equbs.forEach(equb => {
+                const option = document.createElement('option');
+                option.value = equb.id;
+                option.textContent = `${equb.name} (${equb.frequency}) - Round ${equb.current_round}`;
+                option.dataset.type = equb.frequency;
+                select.appendChild(option);
+            });
+        }
+
+        function setupManualSelectionListeners() {
+            // Equb selection change
+            document.getElementById('equbSelection').addEventListener('change', function() {
+                currentEqubId = this.value;
+                const selectedOption = this.options[this.selectedIndex];
+                currentEqubType = selectedOption ? selectedOption.dataset.type : null;
+                
+                if (currentEqubId) {
+                    loadEligibleMembers(currentEqubId);
+                    // Auto-switch to appropriate tab based on equb type
+                    switchManualTab(currentEqubType);
+                } else {
+                    clearManualSelection();
+                }
+            });
+
+            // Manual tab switching
+            document.getElementById('dailyTab').addEventListener('click', () => switchManualTab('daily'));
+            document.getElementById('weeklyTab').addEventListener('click', () => switchManualTab('weekly'));
+            document.getElementById('monthlyTab').addEventListener('click', () => switchManualTab('monthly'));
+
+            // Save buttons
+            document.getElementById('saveDailyWinners').addEventListener('click', saveDailyWinners);
+            document.getElementById('saveWeeklyWinner').addEventListener('click', saveWeeklyWinner);
+            document.getElementById('saveMonthlyWinner').addEventListener('click', saveMonthlyWinner);
+
+            // Refresh button
+            document.getElementById('refreshManualSelection').addEventListener('click', () => {
+                if (currentEqubId) {
+                    loadEligibleMembers(currentEqubId);
+                } else {
+                    loadEqubsForSelection();
+                }
+            });
+        }
+
+        function switchManualTab(type) {
+            // Update tabs
+            document.querySelectorAll('.manual-tab').forEach(tab => {
+                tab.classList.remove('active', 'border-green-500', 'text-green-500');
+                tab.classList.add('border-transparent', 'text-gray-400');
+            });
+            
+            document.querySelectorAll('.manual-selection-content').forEach(content => {
+                content.classList.add('hidden');
+                content.classList.remove('active');
+            });
+
+            // Activate selected tab
+            const tab = document.getElementById(`${type}Tab`);
+            const content = document.getElementById(`${type}Selection`);
+            
+            if (tab && content) {
+                tab.classList.add('active', 'border-green-500', 'text-green-500');
+                tab.classList.remove('border-transparent', 'text-gray-400');
+                content.classList.remove('hidden');
+                content.classList.add('active');
+            }
+        }
+
+        function loadEligibleMembers(equbId) {
+            fetch(`/admin-portal/api/equbs/${equbId}/eligible-members/`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        updateEligibleMembersDisplay(data.members);
+                    } else {
+                        showNotification('Error loading eligible members', 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading eligible members:', error);
+                    showNotification('Error loading eligible members', 'error');
+                });
+        }
+
+        function updateEligibleMembersDisplay(members) {
+            // Clear previous selections
+            clearManualSelection();
+
+            // Update all three sections with the same member list
+            updateDailyEligibleMembers(members);
+            updateWeeklyEligibleMembers(members);
+            updateMonthlyEligibleMembers(members);
+        }
+
+        function updateDailyEligibleMembers(members) {
+            const container = document.getElementById('dailyEligibleMembers');
+            container.innerHTML = '';
+
+            members.forEach(member => {
+                const memberElement = createMemberElement(member, 'daily');
+                container.appendChild(memberElement);
+            });
+
+            // Initialize drag and drop for daily winners
+            initializeDailyDragAndDrop();
+        }
+
+        function updateWeeklyEligibleMembers(members) {
+            const container = document.getElementById('weeklyEligibleMembers');
+            container.innerHTML = '';
+
+            members.forEach(member => {
+                const memberElement = createMemberElement(member, 'weekly');
+                container.appendChild(memberElement);
+            });
+        }
+
+        function updateMonthlyEligibleMembers(members) {
+            const container = document.getElementById('monthlyEligibleMembers');
+            container.innerHTML = '';
+
+            members.forEach(member => {
+                const memberElement = createMemberElement(member, 'monthly');
+                container.appendChild(memberElement);
+            });
+        }
+
+        function createMemberElement(member, type) {
+            const div = document.createElement('div');
+            div.className = `p-2 bg-gray-700 rounded cursor-pointer hover:bg-gray-600 transition-colors member-item ${type}-member`;
+            div.dataset.memberId = member.id;
+            div.dataset.memberName = member.full_name;
+            div.dataset.memberEmail = member.email;
+            
+            div.innerHTML = `
+                <div class="flex justify-between items-center">
+                    <div>
+                        <div class="font-medium text-sm">${member.full_name}</div>
+                        <div class="text-xs opacity-60">${member.email}</div>
+                    </div>
+                    <span class="text-xs badge badge-info">Select</span>
+                </div>
+            `;
+
+            div.addEventListener('click', () => handleMemberSelection(member, type));
+            return div;
+        }
+
+        function handleMemberSelection(member, type) {
+            if (type === 'daily') {
+                addDailyWinner(member);
+            } else if (type === 'weekly') {
+                selectWeeklyWinner(member);
+            } else if (type === 'monthly') {
+                selectMonthlyWinner(member);
+            }
+        }
+
+        function addDailyWinner(member) {
+            const slots = document.querySelectorAll('#dailySelectedWinners .winner-slot');
+            const emptySlot = Array.from(slots).find(slot => !slot.querySelector('.member-content'));
+            
+            if (emptySlot) {
+                const memberContent = createSelectedMemberContent(member, 'daily');
+                emptySlot.querySelector('.winner-content').innerHTML = memberContent;
+                
+                // Add remove functionality
+                const removeBtn = emptySlot.querySelector('.remove-winner');
+                if (removeBtn) {
+                    removeBtn.addEventListener('click', () => removeDailyWinner(emptySlot));
+                }
+                
+                updateDailySaveButton();
+            } else {
+                showNotification('All 7 winner slots are filled', 'warning');
+            }
+        }
+
+        function removeDailyWinner(slot) {
+            slot.querySelector('.winner-content').innerHTML = '';
+            updateDailySaveButton();
+        }
+
+        function selectWeeklyWinner(member) {
+            const container = document.getElementById('weeklySelectedWinner');
+            container.querySelector('.winner-content').innerHTML = createSelectedMemberContent(member, 'weekly');
+            
+            // Add remove functionality
+            const removeBtn = container.querySelector('.remove-winner');
+            if (removeBtn) {
+                removeBtn.addEventListener('click', clearWeeklyWinner);
+            }
+            
+            document.getElementById('saveWeeklyWinner').disabled = false;
+        }
+
+        function selectMonthlyWinner(member) {
+            const container = document.getElementById('monthlySelectedWinner');
+            container.querySelector('.winner-content').innerHTML = createSelectedMemberContent(member, 'monthly');
+            
+            // Add remove functionality
+            const removeBtn = container.querySelector('.remove-winner');
+            if (removeBtn) {
+                removeBtn.addEventListener('click', clearMonthlyWinner);
+            }
+            
+            document.getElementById('saveMonthlyWinner').disabled = false;
+        }
+
+        function clearWeeklyWinner() {
+            const container = document.getElementById('weeklySelectedWinner');
+            container.querySelector('.winner-content').innerHTML = '';
+            document.getElementById('saveWeeklyWinner').disabled = true;
+        }
+
+        function clearMonthlyWinner() {
+            const container = document.getElementById('monthlySelectedWinner');
+            container.querySelector('.winner-content').innerHTML = '';
+            document.getElementById('saveMonthlyWinner').disabled = true;
+        }
+
+        function createSelectedMemberContent(member, type) {
+            return `
+                <div class="member-content bg-green-500/20 p-2 rounded border border-green-500/30">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <div class="font-medium text-sm">${member.full_name}</div>
+                            <div class="text-xs opacity-60">${member.email}</div>
+                        </div>
+                        <button class="remove-winner text-red-400 hover:text-red-300 text-xs">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function initializeDailyDragAndDrop() {
+            const slots = document.querySelectorAll('#dailySelectedWinners .winner-slot');
+            
+            slots.forEach(slot => {
+                slot.addEventListener('dragover', handleDragOver);
+                slot.addEventListener('drop', handleDrop);
+            });
+
+            // Make member items draggable
+            document.querySelectorAll('.daily-member').forEach(member => {
+                member.setAttribute('draggable', 'true');
+                member.addEventListener('dragstart', handleDragStart);
+            });
+        }
+
+        function handleDragStart(e) {
+            e.dataTransfer.setData('text/plain', e.target.dataset.memberId);
+            e.dataTransfer.setData('member/name', e.target.dataset.memberName);
+            e.dataTransfer.setData('member/email', e.target.dataset.memberEmail);
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            const memberId = e.dataTransfer.getData('text/plain');
+            const memberName = e.dataTransfer.getData('member/name');
+            const memberEmail = e.dataTransfer.getData('member/email');
+            
+            const member = {
+                id: memberId,
+                full_name: memberName,
+                email: memberEmail
+            };
+            
+            const slot = e.target.closest('.winner-slot');
+            if (slot && !slot.querySelector('.member-content')) {
+                slot.querySelector('.winner-content').innerHTML = createSelectedMemberContent(member, 'daily');
+                // Attach remove button handler added by createSelectedMemberContent
+                const removeBtn = slot.querySelector('.remove-winner');
+                if (removeBtn) {
+                    removeBtn.addEventListener('click', () => removeDailyWinner(slot));
+                }
+                updateDailySaveButton();
+            }
+        }
+
+        function updateDailySaveButton() {
+            const filledSlots = document.querySelectorAll('#dailySelectedWinners .winner-slot .member-content').length;
+            document.getElementById('saveDailyWinners').disabled = filledSlots !== 7;
+        }
+
+        function clearManualSelection() {
+            // Clear daily selection
+            document.querySelectorAll('#dailySelectedWinners .winner-slot .winner-content').forEach(content => {
+                content.innerHTML = '';
+            });
+            
+            // Clear weekly selection
+            clearWeeklyWinner();
+            
+            // Clear monthly selection
+            clearMonthlyWinner();
+            
+            // Disable save buttons
+            document.getElementById('saveDailyWinners').disabled = true;
+        }
+
+        function saveDailyWinners() {
+            const winners = [];
+            const slots = document.querySelectorAll('#dailySelectedWinners .winner-slot');
+            
+            slots.forEach((slot, index) => {
+                const memberContent = slot.querySelector('.member-content');
+                if (memberContent) {
+                    const memberName = memberContent.querySelector('.font-medium').textContent;
+                    const memberEmail = memberContent.querySelector('.text-xs').textContent;
+                    
+                    // Find member ID from eligible members
+                    const memberElement = document.querySelector(`[data-member-email="${memberEmail}"]`);
+                    if (memberElement) {
+                        winners.push({
+                            member_id: memberElement.dataset.memberId,
+                            order: index + 1
+                        });
+                    }
+                }
+            });
+
+            if (winners.length === 7) {
+                savePreselectedWinners(currentEqubId, 'daily', winners);
+            }
+        }
+
+        function saveWeeklyWinner() {
+            const container = document.getElementById('weeklySelectedWinner');
+            const memberContent = container.querySelector('.member-content');
+            
+            if (memberContent) {
+                const memberEmail = memberContent.querySelector('.text-xs').textContent;
+                const memberElement = document.querySelector(`[data-member-email="${memberEmail}"]`);
+                
+                if (memberElement) {
+                    savePreselectedWinners(currentEqubId, 'weekly', [{
+                        member_id: memberElement.dataset.memberId,
+                        order: 1
+                    }]);
+                }
+            }
+        }
+
+        function saveMonthlyWinner() {
+            const container = document.getElementById('monthlySelectedWinner');
+            const memberContent = container.querySelector('.member-content');
+            
+            if (memberContent) {
+                const memberEmail = memberContent.querySelector('.text-xs').textContent;
+                const memberElement = document.querySelector(`[data-member-email="${memberEmail}"]`);
+                
+                if (memberElement) {
+                    savePreselectedWinners(currentEqubId, 'monthly', [{
+                        member_id: memberElement.dataset.memberId,
+                        order: 1
+                    }]);
+                }
+            }
+        }
+
+        function savePreselectedWinners(equbId, equbType, winners) {
+            fetch(`/admin-portal/api/equbs/${equbId}/preselected-winners/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCSRFToken(),
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    winners: winners,
+                    equb_type: equbType
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showNotification(data.message, 'success');
+                    clearManualSelection();
+                } else {
+                    showNotification(data.message, 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error saving preselected winners:', error);
+                showNotification('Error saving winners selection', 'error');
+            });
+        }
+
+        function viewDrawDetails(drawId) {
+            fetch(`/admin-portal/api/draws/${drawId}/`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showDrawDetailsModal(data.draw);
+                    } else {
+                        showNotification('Error loading draw details', 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading draw details:', error);
+                    showNotification('Error loading draw details', 'error');
+                });
+        }
+
+        function showDrawDetailsModal(draw) {
+            const modal = document.getElementById('drawDetailsModal');
+            const content = document.getElementById('drawModalContent');
+            
+            content.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <div class="p-4 bg-green-500/10 rounded-lg">
+                        <h4 class="font-bold mb-3 text-green-400">Winner Information</h4>
+                        <div class="space-y-2">
+                            <p><strong>Name:</strong> ${draw.winner.name}</p>
+                            <p><strong>Email:</strong> ${draw.winner.email}</p>
+                            <p><strong>Phone:</strong> ${draw.winner.phone_number || 'N/A'}</p>
+                        </div>
+                    </div>
+                    <div class="p-4 bg-blue-500/10 rounded-lg">
+                        <h4 class="font-bold mb-3 text-blue-400">Equb Information</h4>
+                        <div class="space-y-2">
+                            <p><strong>Equb:</strong> ${draw.equb.name}</p>
+                            <p><strong>Contribution:</strong> Birr ${parseFloat(draw.equb.contribution_amount).toLocaleString()}</p>
+                            <p><strong>Round:</strong> ${draw.round_number}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-6">
+                    <h4 class="font-bold mb-3">Draw Details</h4>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div class="text-center p-3 bg-purple-500/10 rounded-lg">
+                            <p class="text-2xl font-bold text-purple-400">Birr ${parseFloat(draw.amount).toLocaleString()}</p>
+                            <p class="text-sm opacity-60">Amount Won</p>
+                        </div>
+                        <div class="text-center p-3 bg-orange-500/10 rounded-lg">
+                            <p class="text-2xl font-bold text-orange-400">${draw.total_participants}</p>
+                            <p class="text-sm opacity-60">Total Participants</p>
+                        </div>
+                        <div class="text-center p-3 bg-green-500/10 rounded-lg">
+                            <p class="text-2xl font-bold text-green-400">${draw.eligible_participants}</p>
+                            <p class="text-sm opacity-60">Eligible Participants</p>
+                        </div>
+                        <div class="text-center p-3 bg-blue-500/10 rounded-lg">
+                            <p class="text-2xl font-bold text-blue-400">${draw.status}</p>
+                            <p class="text-sm opacity-60">Status</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <h4 class="font-bold mb-3">Participants</h4>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead>
+                                <tr class="bg-gray-700">
+                                    <th class="p-2 text-left">Name</th>
+                                    <th class="p-2 text-left">Email</th>
+                                    <th class="p-2 text-center">Paid</th>
+                                    <th class="p-2 text-center">Winner</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${draw.participants.map(participant => `
+                                    <tr class="border-b border-gray-700">
+                                        <td class="p-2">${participant.user_name}</td>
+                                        <td class="p-2">${participant.user_email}</td>
+                                        <td class="p-2 text-center">
+                                            <span class="badge ${participant.paid_for_round ? 'badge-success' : 'badge-danger'}">
+                                                ${participant.paid_for_round ? 'Yes' : 'No'}
+                                            </span>
+                                        </td>
+                                        <td class="p-2 text-center">
+                                            ${participant.is_winner ? 
+                                                '<span class="badge badge-success"><i class="fas fa-crown mr-1"></i>Winner</span>' : 
+                                                '<span class="opacity-60">-</span>'
+                                            }
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+            
+            modal.classList.remove('hidden');
+        }
+
+        function triggerManualDraw(equbId) {
+            const modal = document.getElementById('manualDrawModal');
+            const content = document.getElementById('manualDrawContent');
+            
+            content.innerHTML = `
+                <div class="text-center mb-6">
+                    <i class="fas fa-play-circle text-4xl text-green-400 mb-4"></i>
+                    <p class="opacity-60">Are you sure you want to start a manual draw for this equb?</p>
+                </div>
+                <div class="flex space-x-3">
+                    <button onclick="closeManualDrawModal()" class="btn-secondary flex-1">Cancel</button>
+                    <button onclick="executeManualDraw(${equbId})" class="btn-primary flex-1">
+                        <i class="fas fa-play mr-2"></i>Start Draw
+                    </button>
+                </div>
+            `;
+            
+            modal.classList.remove('hidden');
+        }
+
+        function executeManualDraw(equbId) {
+            fetch(`/admin-portal/api/equbs/${equbId}/manual-draw/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCSRFToken(),
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showNotification(`Draw completed! Winner: ${data.winner.name}`, 'success');
+                    closeManualDrawModal();
+                    loadDraws();
+                } else {
+                    showNotification(data.message, 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error executing manual draw:', error);
+                showNotification('Error executing manual draw', 'error');
+            });
+        }
+
+        function processScheduledDraws() {
+            fetch('/admin-portal/api/draws/process-scheduled/', {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCSRFToken(),
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showNotification(data.message, 'success');
+                    loadDraws();
+                } else {
+                    showNotification(data.message, 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error processing scheduled draws:', error);
+                showNotification('Error processing scheduled draws', 'error');
+            });
+        }
+
+        function exportAllDraws() {
+            const search = document.getElementById('searchInput').value;
+            const status = document.getElementById('statusFilter').value;
+            const dateRange = document.getElementById('dateRangeFilter').value;
+
+            const params = new URLSearchParams({
+                search: search,
+                status: status,
+                date_range: dateRange
+            });
+
+            window.open(`/admin-portal/api/draws/export/?${params}`, '_blank');
+        }
+
+        function setupEventListeners() {
+            // Search and filter events
+            document.getElementById('searchInput').addEventListener('input', debounce(() => loadDraws(1), 300));
+            document.getElementById('statusFilter').addEventListener('change', () => loadDraws(1));
+            document.getElementById('dateRangeFilter').addEventListener('change', () => loadDraws(1));
+            
+            // Refresh buttons
+            document.getElementById('refreshDraws').addEventListener('click', () => loadDraws(currentPage));
+            
+            // Action buttons
+            document.getElementById('processScheduledDraws').addEventListener('click', processScheduledDraws);
+            document.getElementById('exportDraws').addEventListener('click', exportAllDraws);
+            
+            // Modal close events
+            document.getElementById('closeDrawModal').addEventListener('click', () => {
+                document.getElementById('drawDetailsModal').classList.add('hidden');
+            });
+            document.getElementById('closeManualDrawModal').addEventListener('click', closeManualDrawModal);
+            
+            // Close modals on outside click
+            document.getElementById('drawDetailsModal').addEventListener('click', (e) => {
+                if (e.target.id === 'drawDetailsModal') {
+                    e.target.classList.add('hidden');
+                }
+            });
+            document.getElementById('manualDrawModal').addEventListener('click', (e) => {
+                if (e.target.id === 'manualDrawModal') {
+                    e.target.classList.add('hidden');
+                }
+            });
+        }
+
+        function closeManualDrawModal() {
+            document.getElementById('manualDrawModal').classList.add('hidden');
+        }
+
+        function updateCurrentTime() {
+            const el = document.getElementById('currentTime');
+            if (el) {
+                el.textContent = new Date().toLocaleString();
+            }
+            setTimeout(updateCurrentTime, 1000);
+        }
+
+        function getCSRFToken() {
+            const input = document.querySelector('[name=csrfmiddlewaretoken]');
+            if (input && input.value) return input.value;
+
+            // Fallback: read csrftoken from cookies (Django default)
+            function getCookie(name) {
+                const cookieValue = document.cookie.split('; ').find(row => row.startsWith(name + '='));
+                return cookieValue ? decodeURIComponent(cookieValue.split('=')[1]) : null;
+            }
+
+            return getCookie('csrftoken') || '';
+        }
+
+        function showNotification(message, type = 'info') {
+            // Create notification element
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 right-4 glass-card p-4 rounded-lg z-50 transform transition-transform duration-300 ${
+                type === 'success' ? 'border-green-500' : 
+                type === 'error' ? 'border-red-500' : 'border-blue-500'
+            } border-l-4`;
+            
+            notification.innerHTML = `
+                <div class="flex items-center space-x-3">
+                    <i class="fas ${
+                        type === 'success' ? 'fa-check-circle text-green-400' : 
+                        type === 'error' ? 'fa-exclamation-circle text-red-400' : 
+                        'fa-info-circle text-blue-400'
+                    }"></i>
+                    <span>${message}</span>
+                </div>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            // Remove after 5 seconds
+            setTimeout(() => {
+                notification.remove();
+            }, 5000);
+        }
+
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+
+        // Global functions for template usage
+        window.viewDrawDetails = viewDrawDetails;
+        window.triggerManualDraw = triggerManualDraw;
+        window.executeManualDraw = executeManualDraw;
+        window.closeManualDrawModal = closeManualDrawModal;
+        window.loadDraws = loadDraws;
+    </script>
+
+    <style>
+        .manual-tab.active {
+            border-bottom-color: #10B981 !important;
+            color: #10B981 !important;
+        }
+
+        .manual-selection-content {
+            display: none;
+        }
+
+        .manual-selection-content.active {
+            display: block;
+        }
+
+        .winner-slot {
+            min-height: 60px;
+            transition: all 0.2s ease;
+        }
+
+        .winner-slot.drag-over {
+            border-color: #10B981;
+            background-color: rgba(16, 185, 129, 0.1);
+        }
+
+        .member-item {
+            transition: all 0.2s ease;
+            cursor: grab;
+        }
+
+        .member-item:active {
+            cursor: grabbing;
+        }
+
+        .member-item:hover {
+            transform: translateY(-1px);
+        }
+    </style>
+{% endblock %}

@@ -1,0 +1,311 @@
+{% extends "base.html" %}
+{% load static humanize %}
+{% block content %}
+
+    <!-- Main Content -->
+    <main class="main-content ml-64 p-8 transition-all duration-300">
+        <!-- Top Bar -->
+        <div class="flex flex-wrap items-center justify-between mb-8 gap-4">
+            <div>
+                <h2 class="text-3xl font-bold mb-2">Cycle Management</h2>
+                <p class="opacity-60">Monitor and manage all equb cycles in the system</p>
+            </div>
+            <div class="flex items-center space-x-4">
+                <!-- Search -->
+                <div class="glass-card px-4 py-2 rounded-xl flex items-center space-x-2">
+                    <i class="fas fa-search opacity-60"></i>
+<input type="text" placeholder="Search cycles..." class="bg-transparent border-none outline-none w-48" value="{{ q }}">
+                </div>
+                
+                <!-- Notifications -->
+                <div class="glass-card p-3 rounded-xl cursor-pointer hover-lift relative">
+                    <i class="fas fa-bell text-xl"></i>
+                    <span class="notification-dot"></span>
+                </div>
+
+                <!-- Theme Toggle -->
+                <div class="toggle-switch" id="themeToggle"></div>
+
+                <!-- Profile Dropdown -->
+                <div class="dropdown relative">
+                    <div class="glass-card p-2 rounded-xl cursor-pointer hover-lift flex items-center space-x-2">
+                        <div class="w-8 h-8 bg-gradient-to-br from-green-400 to-green-600 rounded-full"></div>
+                        <i class="fas fa-chevron-down text-xs"></i>
+                    </div>
+                    <div class="dropdown-menu">
+                        <div class="dropdown-item"><i class="fas fa-user mr-2"></i> Profile</div>
+                        <div class="dropdown-item"><i class="fas fa-cog mr-2"></i> Settings</div>
+                        <div class="dropdown-item"><i class="fas fa-sign-out-alt mr-2"></i> Logout</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cycle Stats -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <!-- Active Cycles -->
+            <div class="glass-card p-6 rounded-2xl stat-card hover-lift">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-14 h-14 bg-gradient-to-br from-green-500 to-green-600 rounded-xl flex items-center justify-center icon-pulse">
+                        <i class="fas fa-sync text-white text-2xl"></i>
+                    </div>
+                    <span class="badge badge-success">+5.2%</span>
+                </div>
+<h3 class="text-3xl font-bold mb-1">{{ active_cycles|intcomma }}</h3>
+                <p class="opacity-60 text-sm">Active Cycles</p>
+                <div class="progress-bar mt-3">
+                    <div class="progress-fill" style="width: 75%"></div>
+                </div>
+            </div>
+
+            <!-- Pending Cycles -->
+            <div class="glass-card p-6 rounded-2xl stat-card hover-lift">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-14 h-14 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center icon-pulse">
+                        <i class="fas fa-clock text-white text-2xl"></i>
+                    </div>
+<span class="badge badge-warning">{{ pending_cycles|intcomma }} Pending</span>
+                </div>
+<h3 class="text-3xl font-bold mb-1">{{ pending_cycles|intcomma }}</h3>
+                <p class="opacity-60 text-sm">Pending Start</p>
+                <div class="progress-bar mt-3">
+                    <div class="progress-fill" style="width: 40%"></div>
+                </div>
+            </div>
+
+            <!-- Completed Cycles -->
+            <div class="glass-card p-6 rounded-2xl stat-card hover-lift">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-14 h-14 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl flex items-center justify-center icon-pulse">
+                        <i class="fas fa-check-circle text-white text-2xl"></i>
+                    </div>
+                    <span class="badge badge-info">+15.3%</span>
+                </div>
+<h3 class="text-3xl font-bold mb-1">{{ completed_cycles|intcomma }}</h3>
+                <p class="opacity-60 text-sm">Completed Cycles</p>
+                <div class="progress-bar mt-3">
+                    <div class="progress-fill" style="width: 85%"></div>
+                </div>
+            </div>
+
+            <!-- Total Collection -->
+            <div class="glass-card p-6 rounded-2xl stat-card hover-lift">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-14 h-14 bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl flex items-center justify-center icon-pulse">
+                        <i class="fas fa-money-bill-wave text-white text-2xl"></i>
+                    </div>
+                    <span class="badge badge-success">+8.7%</span>
+                </div>
+<h3 class="text-3xl font-bold mb-1">{{ total_collected_sum|intcomma }} Birr</h3>
+                <p class="opacity-60 text-sm">Total Collected</p>
+                <div class="progress-bar mt-3">
+                    <div class="progress-fill" style="width: 65%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cycle Actions -->
+        <div class="flex flex-wrap gap-4 mb-8">
+            <button class="btn-primary flex items-center space-x-2">
+                <i class="fas fa-plus"></i>
+                <span>Create New Cycle</span>
+            </button>
+            <button class="btn-secondary flex items-center space-x-2">
+                <i class="fas fa-play"></i>
+                <span>Start Pending Cycles</span>
+            </button>
+            <button class="btn-secondary flex items-center space-x-2">
+                <i class="fas fa-random"></i>
+                <span>Execute Draws</span>
+            </button>
+            <button class="btn-secondary flex items-center space-x-2">
+                <i class="fas fa-file-export"></i>
+                <span>Export Report</span>
+            </button>
+        </div>
+
+        <!-- Cycle Filters -->
+        <div class="glass-card p-6 rounded-2xl mb-8">
+            <h3 class="text-xl font-bold mb-4">Filter Cycles</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                    <label class="block text-sm font-medium mb-2">Status</label>
+                    <select class="w-full glass-card p-3 rounded-xl border-none outline-none">
+                        <option value="">All Statuses</option>
+                        <option value="pending">Pending</option>
+                        <option value="active">Active</option>
+                        <option value="completed">Completed</option>
+                        <option value="cancelled">Cancelled</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">Equb</label>
+                    <select class="w-full glass-card p-3 rounded-xl border-none outline-none">
+                        <option value="">All Equbs</option>
+                        <option value="monthly">Monthly Savings Circle</option>
+                        <option value="weekly">Weekly Business Fund</option>
+                        <option value="daily">Daily Drivers Pool</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">Start Date</label>
+                    <input type="date" class="w-full glass-card p-3 rounded-xl border-none outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">End Date</label>
+                    <input type="date" class="w-full glass-card p-3 rounded-xl border-none outline-none">
+                </div>
+            </div>
+        </div>
+
+        <!-- Cycles Table -->
+        <div class="glass-card p-6 rounded-2xl hover-lift mb-8">
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h3 class="text-xl font-bold mb-1">All Cycles</h3>
+                    <p class="text-sm opacity-60">Complete list of all equb cycles</p>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button class="btn-secondary text-sm px-3 py-1">
+                        <i class="fas fa-sync-alt mr-1"></i> Refresh
+                    </button>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+<table class="custom-table" id="cyclesTable">
+                    <thead>
+                        <tr>
+                            <th>Equb</th>
+                            <th>Cycle #</th>
+                            <th>Status</th>
+                            <th>Start Date</th>
+                            <th>End Date</th>
+                            <th>Total Collected</th>
+                            <th>Draw Executed</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+<tbody>
+                        {% if page_obj.object_list %}
+                        {% for c in page_obj %}
+                        <tr>
+                            <td class="font-semibold">{{ c.equb.name }}</td>
+                            <td>{{ c.cycle_number }}</td>
+                            <td>
+                                {% if c.status == 'active' %}<span class="badge badge-success">Active</span>
+                                {% elif c.status == 'pending' %}<span class="badge badge-warning">Pending</span>
+                                {% elif c.status == 'completed' %}<span class="badge badge-info">Completed</span>
+                                {% elif c.status == 'cancelled' %}<span class="badge badge-danger">Cancelled</span>
+                                {% else %}<span class="badge badge-secondary">{{ c.status }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ c.start_date|date:"M j, Y" }}</td>
+                            <td>{{ c.end_date|date:"M j, Y" }}</td>
+                            <td class="font-semibold">{% if c.total_collected %}{{ c.total_collected|intcomma }} Birr{% else %}-{% endif %}</td>
+                            <td>
+                                {% if c.draws.all|length %}
+                                    <span class="badge badge-success">Yes</span>
+                                {% else %}
+                                    <span class="badge badge-warning">Pending</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="flex space-x-2">
+                                    <a class="btn-secondary text-xs px-3 py-1" href="{% url 'equb_app:equb_detail' c.equb.id %}">View</a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        {% else %}
+                        <tr>
+                            <td colspan="8" class="text-center py-6 opacity-60">No cycles found.</td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+</table>
+            </div>
+
+            <!-- Pagination -->
+            <div class="flex justify-between items-center mt-6">
+                <div class="text-sm opacity-60">
+                    Showing {{ page_obj.start_index }} to {{ page_obj.end_index }} of {{ paginator.count|intcomma }} cycles
+                </div>
+                <div class="flex space-x-2">
+                    {% if page_obj.has_previous %}
+                    <a class="btn-secondary px-3 py-1" href="?{% if q %}q={{ q }}&{% endif %}{% if filter_status %}status={{ filter_status }}&{% endif %}page={{ page_obj.previous_page_number }}">
+                        <i class="fas fa-chevron-left"></i>
+                    </a>
+                    {% else %}
+                    <span class="btn-secondary px-3 py-1 opacity-50 cursor-not-allowed"><i class="fas fa-chevron-left"></i></span>
+                    {% endif %}
+
+                    <span class="btn-primary px-3 py-1">{{ page_obj.number }}</span>
+
+                    {% if page_obj.has_next %}
+                    <a class="btn-secondary px-3 py-1" href="?{% if q %}q={{ q }}&{% endif %}{% if filter_status %}status={{ filter_status }}&{% endif %}page={{ page_obj.next_page_number }}">
+                        <i class="fas fa-chevron-right"></i>
+                    </a>
+                    {% else %}
+                    <span class="btn-secondary px-3 py-1 opacity-50 cursor-not-allowed"><i class="fas fa-chevron-right"></i></span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+      
+
+        <!-- Upcoming Cycles -->
+        <div class="glass-card p-6 rounded-2xl hover-lift mb-8">
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h3 class="text-xl font-bold mb-1">Upcoming Cycles</h3>
+                    <p class="text-sm opacity-60">Cycles scheduled to start in the next 7 days</p>
+                </div>
+                <button class="btn-primary">View All</button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="custom-table">
+                    <thead>
+                        <tr>
+                            <th>Equb</th>
+                            <th>Cycle #</th>
+                            <th>Start Date</th>
+                            <th>Expected Members</th>
+                            <th>Expected Collection</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+<tbody>
+                        {% if upcoming_cycles %}
+                        {% for c in upcoming_cycles %}
+                        <tr>
+                            <td class="font-semibold">{{ c.equb.name }}</td>
+                            <td>{{ c.cycle_number }}</td>
+                            <td>{{ c.start_date|date:"M j, Y" }}</td>
+                            <td>{{ c.equb.get_current_members_count }}/{{ c.equb.max_members }}</td>
+                            <td class="font-semibold">{{ c.equb.contribution_amount|intcomma }} Birr</td>
+                            <td>
+                                {% if c.status == 'pending' %}<span class="badge badge-info">Ready</span>{% else %}<span class="badge badge-secondary">{{ c.get_status_display }}</span>{% endif %}
+                            </td>
+                            <td>
+                                <a class="btn-secondary text-xs px-3 py-1" href="{% url 'equb_app:equb_detail' c.equb.id %}">View</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center py-6 opacity-60">No upcoming cycles in the next 7 days.</td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="mt-12 pt-6 border-t border-green-500/20 text-center opacity-60">
+            <p class="text-sm">&copy; 2025 Equb MVP. All rights reserved. | Version 1.0.0</p>
+        </footer>
+    </main>
+{% endblock %}

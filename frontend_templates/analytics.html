@@ -1,0 +1,374 @@
+<!-- templates/analytics.html -->
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block content %}
+<div class="main-content ml-0 md:ml-64 p-6">
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8">
+        <div>
+            <h1 class="text-3xl font-bold gradient-text mb-2">Analytics Dashboard</h1>
+            <p class="text-gray-400">Comprehensive insights and performance metrics</p>
+        </div>
+        
+        <div class="flex space-x-4 mt-8 md:mt-0">
+    <div class="flex space-x-2">
+        <select id="exportType" class="bg-transparent border border-gray-600 rounded-lg px-3 py-2 text-sm">
+            <option value="full">Full Analytics</option>
+            <option value="commissions">Commissions Only</option>
+        </select>
+        <select id="exportRange" class="bg-transparent border border-gray-600 rounded-lg px-3 py-2 text-sm">
+            <option value="today">Today</option>
+            <option value="week">This Week</option>
+            <option value="month">This Month</option>
+            <option value="all">All Time</option>
+        </select>
+    </div>
+    <button id="exportBtn" class="btn-secondary">
+        <i class="fas fa-download mr-2"></i>Export Data
+    </button>
+    <button id="refreshBtn" class="btn-primary">
+        <i class="fas fa-sync-alt mr-2"></i>Refresh
+    </button>
+</div>
+
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <!-- Total Users -->
+        <div class="glass-card stat-card p-6 hover-lift">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm opacity-60">Total Users</p>
+                    <h3 class="text-2xl font-bold">{{ total_users|intcomma }}</h3>
+                    <div class="flex items-center mt-2">
+                        <span class="text-green-400 text-sm">
+                            <i class="fas fa-arrow-up mr-1"></i>
+                            {{ new_users_month|intcomma }} this month
+                        </span>
+                    </div>
+                </div>
+                <div class="w-12 h-12 bg-green-500/20 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-users text-green-400 text-xl"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Equbs -->
+        <div class="glass-card stat-card p-6 hover-lift">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm opacity-60">Total Equbs</p>
+                    <h3 class="text-2xl font-bold">{{ total_equbs|intcomma }}</h3>
+                    <div class="flex items-center mt-2">
+                        <span class="text-blue-400 text-sm">
+                            <i class="fas fa-chart-line mr-1"></i>
+                            {{ active_equbs|intcomma }} active
+                        </span>
+                    </div>
+                </div>
+                <div class="w-12 h-12 bg-blue-500/20 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-layer-group text-blue-400 text-xl"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Revenue -->
+        <div class="glass-card stat-card p-6 hover-lift">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm opacity-60">Total Collected</p>
+                    <h3 class="text-2xl font-bold">ETB {{ total_revenue|intcomma }}</h3>
+                    <div class="flex items-center mt-2">
+                        <span class="text-purple-400 text-sm">
+                            <i class="fas fa-wallet mr-1"></i>
+                            ETB {{ revenue_month|intcomma }} this month
+                        </span>
+                    </div>
+                </div>
+                <div class="w-12 h-12 bg-purple-500/20 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-money-bill-wave text-purple-400 text-xl"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Commission -->
+        <div class="glass-card stat-card p-6 hover-lift">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm opacity-60">Total Commission</p>
+                    <h3 class="text-2xl font-bold">ETB {{ total_commission|intcomma }}</h3>
+                    <div class="flex items-center mt-2">
+                        <span class="text-yellow-400 text-sm">
+                            <i class="fas fa-percentage mr-1"></i>
+                            ETB {{ commission_month|intcomma }} this month
+                        </span>
+                    </div>
+                </div>
+                <div class="w-12 h-12 bg-yellow-500/20 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-hand-holding-usd text-yellow-400 text-xl"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Analytics Section -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+        <!-- Regional Distribution -->
+        <div class="glass-card p-6">
+            <h3 class="text-lg font-semibold mb-6">Top Regions</h3>
+            <div class="space-y-4">
+                {% for region in regional_users %}
+                <div class="flex items-center justify-between">
+                    <span class="text-sm">{{ region.user_region|default:"Unknown" }}</span>
+                    <div class="flex items-center space-x-2">
+                        <div class="w-20 bg-gray-600 rounded-full h-2">
+                            <div class="bg-green-400 h-2 rounded-full" 
+                                 style="width: {% widthratio region.count total_users 100 %}%"></div>
+                        </div>
+                        <span class="text-xs w-8 text-right">{{ region.count }}</span>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="text-sm opacity-60 text-center py-4">No regional data available</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Status Distribution -->
+        <div class="glass-card p-6">
+            <h3 class="text-lg font-semibold mb-6">Equb Status</h3>
+            <div class="space-y-4">
+                {% for status in equb_status_stats %}
+                <div class="flex items-center justify-between">
+                    <span class="text-sm capitalize">{{ status.status }}</span>
+                    <div class="flex items-center space-x-2">
+                        <div class="w-20 bg-gray-600 rounded-full h-2">
+                            <div class="bg-blue-400 h-2 rounded-full" 
+                                 style="width: {% widthratio status.count total_equbs 100 %}%"></div>
+                        </div>
+                        <span class="text-xs w-8 text-right">{{ status.count }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Top Performing Equbs -->
+        <div class="glass-card p-6">
+            <h3 class="text-lg font-semibold mb-6">Top Performing Equbs</h3>
+            <div class="space-y-4">
+                {% for item in top_equbs %}
+                <div class="flex items-center justify-between p-3 bg-gray-700/30 rounded-lg">
+                    <div class="flex-1">
+                        <p class="text-sm font-medium">{{ item.equb.name_en }}</p>
+                        <p class="text-xs opacity-60">
+                            ETB {{ item.total_payout|floatformat:0|intcomma }} Total pots
+                        </p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-sm font-semibold">{{ item.draw_count }} draws</p>
+                        <p class="text-xs {% if item.equb.status == 'active' %}text-green-400{% else %}text-gray-400{% endif %}">
+                            {{ item.equb.status|title }}
+                        </p>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="text-sm opacity-60 text-center py-4">No performance data available</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Commission Analytics Section -->
+    <div class="glass-card p-6 mb-8">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
+            <h3 class="text-lg font-semibold">Commission Analytics</h3>
+            <div class="flex space-x-2 mt-4 md:mt-0">
+                <select id="commissionRange" class="bg-transparent border border-gray-600 rounded-lg px-3 py-1 text-sm">
+                    <option value="today">Today</option>
+                    <option value="week">This Week</option>
+                    <option value="month" selected>This Month</option>
+                    <option value="all">All Time</option>
+                </select>
+                <button id="refreshCommission" class="btn-secondary text-sm">
+                    <i class="fas fa-sync-alt mr-1"></i>Refresh
+                </button>
+            </div>
+        </div>
+        
+        <!-- Commission Stats -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+            <div class="bg-gray-700/30 p-4 rounded-lg">
+                <p class="text-sm opacity-60">Total Commission</p>
+                <p class="text-xl font-bold" id="totalCommission">ETB 0</p>
+            </div>
+            <div class="bg-gray-700/30 p-4 rounded-lg">
+                <p class="text-sm opacity-60">Commission Count</p>
+                <p class="text-xl font-bold" id="commissionCount">0</p>
+            </div>
+            <div class="bg-gray-700/30 p-4 rounded-lg">
+                <p class="text-sm opacity-60">Average Commission</p>
+                <p class="text-xl font-bold" id="avgCommission">ETB 0</p>
+            </div>
+            <div class="bg-gray-700/30 p-4 rounded-lg">
+                <p class="text-sm opacity-60">Top Equb Commission</p>
+                <p class="text-xl font-bold" id="topEqubCommission">ETB 0</p>
+            </div>
+        </div>
+
+        <!-- Commission Table -->
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-600">
+                <thead>
+                    <tr>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Date</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Equb</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Winner</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Gross Amount</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Fee %</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Commission</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Net Amount</th>
+                    </tr>
+                </thead>
+                <tbody id="commissionTableBody" class="divide-y divide-gray-600">
+                    <!-- Commission data will be loaded here -->
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Loading and Empty States -->
+        <div id="commissionLoading" class="text-center py-8">
+            <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-green-400"></div>
+            <p class="text-sm opacity-60 mt-2">Loading commission data...</p>
+        </div>
+        
+        <div id="commissionEmpty" class="text-center py-8 hidden">
+            <i class="fas fa-chart-pie text-4xl opacity-20 mb-2"></i>
+            <p class="text-sm opacity-60">No commission data available for the selected period</p>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Export button
+    document.getElementById('exportBtn').addEventListener('click', function() {
+    const exportType = document.getElementById('exportType').value;
+    const exportRange = document.getElementById('exportRange').value;
+    window.location.href = `/admin-portal/analytics/export/?type=${exportType}&range=${exportRange}`;
+});
+
+    // Refresh button
+    document.getElementById('refreshBtn').addEventListener('click', function() {
+        location.reload();
+    });
+
+    // Commission range selector
+    document.getElementById('commissionRange').addEventListener('change', function() {
+        loadCommissionData(this.value);
+    });
+
+    // Refresh commission button
+    document.getElementById('refreshCommission').addEventListener('click', function() {
+        const range = document.getElementById('commissionRange').value;
+        loadCommissionData(range);
+    });
+
+    // Load initial commission data
+    loadCommissionData('month');
+
+    function loadCommissionData(range) {
+        const tableBody = document.getElementById('commissionTableBody');
+        const loadingEl = document.getElementById('commissionLoading');
+        const emptyEl = document.getElementById('commissionEmpty');
+        
+        // Show loading, hide table and empty state
+        loadingEl.classList.remove('hidden');
+        tableBody.innerHTML = '';
+        emptyEl.classList.add('hidden');
+        
+        fetch(`/admin-portal/api/analytics/commissions/?range=${range}`)
+            .then(response => response.json())
+            .then(data => {
+                loadingEl.classList.add('hidden');
+                
+                if (data.success && data.commissions.length > 0) {
+                    // Update stats
+                    document.getElementById('totalCommission').textContent = 
+                        'ETB ' + data.total_commission.toLocaleString();
+                    document.getElementById('commissionCount').textContent = 
+                        data.commission_count.toLocaleString();
+                    document.getElementById('avgCommission').textContent = 
+                        'ETB ' + data.avg_commission.toLocaleString();
+                    document.getElementById('topEqubCommission').textContent = 
+                        'ETB ' + data.top_equb_commission.toLocaleString();
+                    
+                    // Populate table
+                    tableBody.innerHTML = data.commissions.map(commission => `
+                        <tr class="hover:bg-gray-700/30">
+                            <td class="px-4 py-3 text-sm">${commission.date}</td>
+                            <td class="px-4 py-3 text-sm">
+                                <div class="font-medium">${commission.equb_name}</div>
+                                <div class="text-xs opacity-60">${commission.equb_type || 'General'}</div>
+                            </td>
+                            <td class="px-4 py-3 text-sm">
+                                <div class="font-medium">${commission.winner_name}</div>
+                                <div class="text-xs opacity-60">${commission.winner_email}</div>
+                            </td>
+                            <td class="px-4 py-3 text-sm">ETB ${parseFloat(commission.gross_amount).toLocaleString()}</td>
+                            <td class="px-4 py-3 text-sm">${parseFloat(commission.fee_percentage)}%</td>
+                            <td class="px-4 py-3 text-sm font-semibold text-green-400">
+                                ETB ${parseFloat(commission.fee_amount).toLocaleString()}
+                            </td>
+                            <td class="px-4 py-3 text-sm">ETB ${parseFloat(commission.net_amount).toLocaleString()}</td>
+                        </tr>
+                    `).join('');
+                } else {
+                    emptyEl.classList.remove('hidden');
+                    // Reset stats
+                    document.getElementById('totalCommission').textContent = 'ETB 0';
+                    document.getElementById('commissionCount').textContent = '0';
+                    document.getElementById('avgCommission').textContent = 'ETB 0';
+                    document.getElementById('topEqubCommission').textContent = 'ETB 0';
+                }
+            })
+            .catch(error => {
+                console.error('Error loading commission data:', error);
+                loadingEl.classList.add('hidden');
+                emptyEl.classList.remove('hidden');
+            });
+    }
+});
+</script>
+
+<style>
+.glass-card {
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+}
+
+.stat-card {
+    transition: all 0.3s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+}
+
+.hover-lift:hover {
+    transform: translateY(-2px);
+    transition: transform 0.2s ease;
+}
+
+.gradient-text {
+    background: linear-gradient(135deg, #63d12f, #3b82f6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+</style>
+{% endblock %}

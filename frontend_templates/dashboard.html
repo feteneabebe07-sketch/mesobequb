@@ -1,0 +1,463 @@
+{% extends "base.html" %}
+{% load static humanize %}
+
+{% block content %}
+    <!-- Main Content -->
+    <main class="main-content ml-0 lg:ml-64 p-4 lg:p-8 transition-all duration-300">
+        <div id="view-dashboard">
+            <!-- Top Bar -->
+            <div class="flex flex-wrap items-center justify-between mb-8 gap-4">
+                <div>
+                    <h2 class="text-3xl font-bold mb-2">Dashboard Overview</h2>
+                    <p class="opacity-60">Welcome back, {{ request.user.full_name }}! Here's what's happening today.</p>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <!-- Quick Stats -->
+                    <div class="glass-card px-4 py-2 rounded-xl">
+                        <div class="flex items-center space-x-2 text-sm">
+                            <i class="fas fa-users text-green-400"></i>
+                            <span>{{ new_users_today }} new today</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Notifications -->
+                    <div class="glass-card p-3 rounded-xl cursor-pointer hover-lift relative">
+                        <a href="{% url 'equb_app:notifications' %}"><i class="fas fa-bell text-xl"></i></a>
+                        {% if notifications_unread %}
+                        <span class="notification-dot"></span>
+                        {% endif %}
+                    </div>
+
+                    <!-- Theme Toggle -->
+                    <div class="toggle-switch" id="themeToggle"></div>
+
+                    <!-- Profile Dropdown -->
+                    <div class="dropdown relative">
+                        <div class="glass-card p-2 rounded-xl cursor-pointer hover-lift flex items-center space-x-2">
+                            <div class="w-8 h-8 bg-gradient-to-br from-green-400 to-green-600 rounded-full flex items-center justify-center">
+                                <i class="fas fa-user-shield text-white text-sm"></i>
+                            </div>
+                            <i class="fas fa-chevron-down text-xs"></i>
+                        </div>
+                        <div class="dropdown-menu">
+                            <a href="#" class="dropdown-item flex items-center space-x-2">
+                                <i class="fas fa-user mr-2"></i>
+                                <span>Profile</span>
+                            </a>
+                            <a href="#" class="dropdown-item flex items-center space-x-2">
+                                <i class="fas fa-cog mr-2"></i>
+                                <span>Settings</span>
+                            </a>
+                            <div class="border-t border-gray-600 my-2"></div>
+                            <form method="post" action="{% url 'equb_app:admin_logout' %}">
+                                {% csrf_token %}
+                                <button type="submit" class="dropdown-item flex items-center space-x-2 text-red-400 w-full text-left">
+                                    <i class="fas fa-sign-out-alt mr-2"></i>
+                                    <span>Logout</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <!-- Total Users -->
+                <div class="glass-card p-6 rounded-2xl stat-card hover-lift">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-14 h-14 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center icon-pulse">
+                            <i class="fas fa-users text-white text-2xl"></i>
+                        </div>
+                        <span class="badge badge-success">+{{ new_users_today }} today</span>
+                    </div>
+                    <h3 class="text-3xl font-bold mb-1">{{ total_users|intcomma }}</h3>
+                    <p class="opacity-60 text-sm">Total Users</p>
+                    <div class="progress-bar mt-3">
+                        <div class="progress-fill" style="width: {{ total_users|divisibleby:100|yesno:'75,60' }}%"></div>
+                    </div>
+                </div>
+
+                <!-- Active Equbs -->
+                <div class="glass-card p-6 rounded-2xl stat-card hover-lift">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-14 h-14 bg-gradient-to-br from-green-500 to-green-600 rounded-xl flex items-center justify-center icon-pulse">
+                            <i class="fas fa-layer-group text-white text-2xl"></i>
+                        </div>
+                        <div class="text-right">
+                            <span class="badge badge-success">{{ active_equbs }} active</span>
+                            <div class="text-xs opacity-60 mt-1">{{ forming_equbs }} forming</div>
+                        </div>
+                    </div>
+                    <h3 class="text-3xl font-bold mb-1">{{ total_equbs|intcomma }}</h3>
+                    <p class="opacity-60 text-sm">Total Equbs</p>
+                    <div class="progress-bar mt-3">
+            <div class="progress-fill" style="width: {{ progress_percent }}%"></div>
+                    </div>
+                </div>
+
+                <!-- Total Revenue -->
+                <div class="glass-card p-6 rounded-2xl stat-card hover-lift">
+    <div class="flex items-center justify-between mb-4">
+        <div class="w-14 h-14 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl flex items-center justify-center icon-pulse">
+            <i class="fas fa-wallet mr-1"></i>
+        </div>
+        <span class="badge badge-success">+{{ revenue_today|intcomma }} today</span>
+    </div>
+    <h3 class="text-3xl font-bold mb-1">Birr {{ revenue_total|intcomma }}</h3>
+    <p class="opacity-60 text-sm">Platform Commission</p>
+    <div class="progress-bar mt-3">
+        <div class="progress-fill" style="width: {{ revenue_total|divisibleby:1000000|yesno:'85,70' }}%"></div>
+    </div>
+</div>
+
+                <!-- System Health -->
+                <div class="glass-card p-6 rounded-2xl stat-card hover-lift">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-14 h-14 bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl flex items-center justify-center icon-pulse">
+                            <i class="fas fa-heartbeat text-white text-2xl"></i>
+                        </div>
+                        <span class="badge badge-success">{{ active_cycles }} cycles</span>
+                    </div>
+                    <h3 class="text-3xl font-bold mb-1">{{ completed_draws|intcomma }}</h3>
+                    <p class="opacity-60 text-sm">Completed Draws</p>
+                    <div class="progress-bar mt-3">
+                        <div class="progress-fill" style="width: {{ completed_draws|divisibleby:100|yesno:'65,50' }}%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts & Quick Stats Row -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                <!-- Revenue Chart -->
+                <div class="lg:col-span-2 glass-card p-6 rounded-2xl hover-lift">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h3 class="text-xl font-bold mb-1">Platform Revenue Overview</h3>
+            <p class="text-sm opacity-60">Commission trends and performance</p>
+        </div>
+        <div class="flex space-x-2" id="timePeriodButtons">
+            <button class="btn-primary text-xs px-3 py-1 time-period-btn" data-period="week">Week</button>
+            <button class="btn-secondary text-xs px-3 py-1 time-period-btn" data-period="month">Month</button>
+            <button class="btn-secondary text-xs px-3 py-1 time-period-btn" data-period="year">Year</button>
+        </div>
+    </div>
+    <div class="chart-container">
+        <canvas id="revenueChart2"></canvas>
+    </div>
+</div>
+
+                <!-- Quick Stats -->
+                <div class="glass-card p-6 rounded-2xl hover-lift">
+                    <h3 class="text-xl font-bold mb-6">Quick Stats</h3>
+                    <div class="space-y-4">
+                        <div class="flex justify-between items-center p-3 bg-green-500/10 rounded-lg">
+                            <div>
+                                <p class="font-semibold">Active Members</p>
+                                <p class="text-sm opacity-60">Currently participating</p>
+                            </div>
+                            <span class="text-2xl font-bold text-green-400">{{ active_memberships|intcomma }}</span>
+                        </div>
+                        
+                        <div class="flex justify-between items-center p-3 bg-blue-500/10 rounded-lg">
+                            <div>
+                                <p class="font-semibold">Pending Payouts</p>
+                                <p class="text-sm opacity-60">Awaiting processing</p>
+                            </div>
+                            <span class="text-2xl font-bold text-blue-400">{{ pending_payouts_count|intcomma }}</span>
+                        </div>
+                        
+                        <div class="flex justify-between items-center p-3 bg-purple-500/10 rounded-lg">
+                            <div>
+                                <p class="font-semibold">This Week</p>
+                                <p class="text-sm opacity-60">New users</p>
+                            </div>
+                            <span class="text-2xl font-bold text-purple-400">{{ new_users_week|intcomma }}</span>
+                        </div>
+                        
+                        <div class="flex justify-between items-center p-3 bg-orange-500/10 rounded-lg">
+    <div>
+        <p class="font-semibold">Monthly Commission</p>
+        <p class="text-sm opacity-60">Last 30 days</p>
+    </div>
+    <span class="text-2xl font-bold text-orange-400">Birr {{ revenue_month|intcomma }}</span>
+</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Activity & Upcoming Draws -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                <!-- Recent Activity -->
+                <div class="lg:col-span-2 glass-card p-6 rounded-2xl hover-lift">
+                    <h3 class="text-xl font-bold mb-6">Recent Activity</h3>
+                    <div class="space-y-4">
+                        {% for activity in recent_activities %}
+                        <div class="timeline-item">
+                            <div class="timeline-dot"></div>
+                            <div class="flex items-start justify-between">
+                                <div class="flex items-start space-x-3">
+                                    <div class="w-10 h-10 bg-green-500/20 rounded-lg flex items-center justify-center mt-1">
+                                        <i class="fas {{ activity.icon }} text-green-400"></i>
+                                    </div>
+                                    <div>
+                                        <p class="font-semibold">{{ activity.title }}</p>
+                                        <p class="text-sm opacity-60">{{ activity.description }}</p>
+                                        <p class="text-xs opacity-40 mt-1">{{ activity.time|naturaltime }}</p>
+                                    </div>
+                                </div>
+                                <span class="badge badge-{{ activity.status }}">{{ activity.status|title }}</span>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="text-center py-8 opacity-60">
+                            <i class="fas fa-inbox text-4xl mb-4"></i>
+                            <p>No recent activity</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Upcoming Draws -->
+                <div class="glass-card p-6 rounded-2xl hover-lift">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-xl font-bold">Upcoming Draws</h3>
+                        <span class="badge badge-info">{{ upcoming_draws|length }}</span>
+                    </div>
+                    <div class="space-y-4">
+                        {% for equb in upcoming_draws %}
+                        <div class="p-3 bg-blue-500/10 rounded-lg">
+                            <div class="flex justify-between items-start mb-2">
+                                <p class="font-semibold text-sm">{{ equb.name_en }}</p>
+                                <span class="badge badge-success text-xs">Round {{ equb.current_round }}</span>
+                            </div>
+                            <p class="text-xs opacity-60 mb-2">{{ equb.get_active_members_count }} participants</p>
+                            <div class="flex justify-between items-center text-xs">
+                                <span class="opacity-60">Next draw:</span>
+                                <span class="font-semibold">{{ equb.next_draw_date|date:"M j, g:i A" }}</span>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="text-center py-6 opacity-60">
+                            <i class="fas fa-calendar text-2xl mb-2"></i>
+                            <p class="text-sm">No upcoming draws</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Equbs Table -->
+            <div class="glass-card p-6 rounded-2xl hover-lift mb-8">
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h3 class="text-xl font-bold mb-1">Recent Equbs</h3>
+                        <p class="text-sm opacity-60">Latest equb activities and status</p>
+                    </div>
+                    <a href="{% url 'equb_app:admin_equbs' %}" class="btn-primary">View All Equbs</a>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="custom-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Category</th>
+                                <th>Admin</th>
+                                <th>Members</th>
+                                <th>Contribution</th>
+                                <th>Status</th>
+                                <th>Next Draw</th>
+                                
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if recent_equbs %}
+                                {% for equb in recent_equbs %}
+                                <tr>
+                                    <td class="font-semibold">{{ equb.name_en }}</td>
+                                    <td>
+                                        {% if equb.equb_type %}
+                                            <span class="badge badge-info">{{ equb.equb_type.name_en }}</span>
+                                        {% else %}
+                                            <span class="badge badge-info">Organization</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ equb.admin_user.full_name }}</td>
+                                    <td>
+                                        <div class="flex items-center space-x-2">
+                                            <span>{{ equb.get_active_members_count }}/{{ equb.max_participants }}</span>
+                                            <div class="w-16 bg-gray-600 rounded-full h-2">
+                                                <div class="bg-green-400 h-2 rounded-full" style="width: {% widthratio equb.get_active_members_count equb.max_participants 100 %}%"></div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="font-semibold">Birr {{ equb.contribution_amount|intcomma }}</td>
+                                    <td>
+                                        {% if equb.status == 'active' %}
+                                            <span class="badge badge-success">Active</span>
+                                        {% elif equb.status == 'forming' %}
+                                            <span class="badge badge-warning">Forming</span>
+                                        {% elif equb.status == 'completed' %}
+                                            <span class="badge badge-info">Completed</span>
+                                        {% else %}
+                                            <span class="badge badge-secondary">{{ equb.status }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if equb.next_draw_date %}
+                                            <div class="text-sm">
+                                                <div>{{ equb.next_draw_date|date:"M j" }}</div>
+                                                <div class="text-xs opacity-60">{{ equb.next_draw_date|date:"g:i A" }}</div>
+                                            </div>
+                                        {% else %}
+                                            <span class="opacity-60">-</span>
+                                        {% endif %}
+                                    </td>
+                                   
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="8" class="text-center py-6 opacity-60">
+                                        <i class="fas fa-layer-group text-2xl mb-2 block"></i>
+                                        No equbs found
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="mt-12 pt-6 border-t border-green-500/20 text-center opacity-60">
+            <p class="text-sm">&copy; 2025 Zemen Equb. All rights reserved. | Version 1.0.0</p>
+            <p class="text-xs mt-1">Last updated: {% now "F j, Y g:i A" %}</p>
+        </footer>
+    </main>
+
+    <script>
+       const themeToggle = document.getElementById('themeToggle');
+    if (themeToggle) {
+        themeToggle.addEventListener('click', () => {
+            document.body.classList.toggle('light-mode');
+            localStorage.setItem('theme', document.body.classList.contains('light-mode') ? 'light' : 'dark');
+        });
+    }
+
+    // Revenue Chart with Time Period Functionality
+    document.addEventListener('DOMContentLoaded', function() {
+        // Get real data from Django template variables
+        const chartData = {
+            week: {
+                data: {{ revenue_chart_data_week|safe }},
+                labels: {{ revenue_chart_labels_week|safe }}
+            },
+            month: {
+                data: {{ revenue_chart_data_month|safe }},
+                labels: {{ revenue_chart_labels_month|safe }}
+            },
+            year: {
+                data: {{ revenue_chart_data_year|safe }},
+                labels: {{ revenue_chart_labels_year|safe }}
+            }
+        };
+
+        let revenueChart = null;
+        
+        // Initialize Chart with Week Data
+        function initializeChart(period = 'week') {
+            const revenueCtx = document.getElementById('revenueChart2');
+            if (revenueCtx) {
+                // Destroy existing chart if it exists
+                if (revenueChart) {
+                    revenueChart.destroy();
+                }
+                
+                const currentData = chartData[period];
+                
+                revenueChart = new Chart(revenueCtx, {
+                    type: 'line',
+                    data: {
+                        labels: currentData.labels,
+                        datasets: [{
+                            label: 'Platform Commission (ETB)',
+                            data: currentData.data,
+                            borderColor: '#63d12f',
+                            backgroundColor: 'rgba(99, 209, 47, 0.1)',
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return `Commission: Birr ${context.parsed.y.toLocaleString()}`;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: function(value) {
+                                        if (value >= 1000) {
+                                            return 'Birr ' + (value / 1000).toFixed(1) + 'K';
+                                        }
+                                        return 'Birr ' + value;
+                                    }
+                                },
+                                grid: {
+                                    color: 'rgba(255, 255, 255, 0.1)'
+                                }
+                            },
+                            x: {
+                                grid: {
+                                    color: 'rgba(255, 255, 255, 0.1)'
+                                }
+                            }
+                        },
+                        interaction: {
+                            intersect: false,
+                            mode: 'index'
+                        }
+                    }
+                });
+            }
+        }
+
+        // Time Period Button Handlers
+        const timePeriodButtons = document.querySelectorAll('.time-period-btn');
+        const timePeriodContainer = document.getElementById('timePeriodButtons');
+        
+        timePeriodButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                const period = this.dataset.period;
+                
+                // Update button states
+                timePeriodButtons.forEach(btn => {
+                    btn.classList.remove('btn-primary');
+                    btn.classList.add('btn-secondary');
+                });
+                this.classList.remove('btn-secondary');
+                this.classList.add('btn-primary');
+                
+                // Update chart
+                initializeChart(period);
+            });
+        });
+
+        // Initialize with week data
+        initializeChart('week');
+    });
+
+    </script>
+{% endblock %}

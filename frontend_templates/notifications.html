@@ -1,0 +1,1432 @@
+<!-- notifications.html -->
+{% extends "base.html" %}
+{% load static humanize %}
+{% block content %}
+
+    <!-- Main Content -->
+    <main class="main-content ml-64 p-8 transition-all duration-300">
+        <!-- Top Bar -->
+        <div class="flex flex-wrap items-center justify-between mb-8 gap-4">
+            <div>
+                <h2 class="text-3xl font-bold mb-2">Notifications Management</h2>
+                <p class="opacity-60">Manage and send multi-language notifications to users</p>
+            </div>
+            <div class="flex items-center space-x-4">
+                <!-- Search -->
+                <div class="glass-card px-4 py-2 rounded-xl flex items-center space-x-2">
+                    <i class="fas fa-search opacity-60"></i>
+                    <input type="text" id="searchInput" placeholder="Search notifications..." class="bg-transparent border-none outline-none w-48">
+                </div>
+                
+                <!-- Language Stats -->
+                <div class="glass-card px-4 py-2 rounded-xl cursor-pointer hover-lift" id="languageStatsBtn">
+                    <i class="fas fa-language mr-2"></i>
+                    Language Distribution
+                </div>
+
+                <!-- Theme Toggle -->
+                <div class="toggle-switch" id="themeToggle"></div>
+            </div>
+        </div>
+
+        <!-- Stats Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <!-- Total Notifications -->
+            <div class="glass-card p-6 rounded-2xl stat-card hover-lift">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-14 h-14 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center icon-pulse">
+                        <i class="fas fa-bell text-white text-2xl"></i>
+                    </div>
+                    <span class="badge badge-success">+{{ total_notifications|floatformat:1 }}%</span>
+                </div>
+                <h3 class="text-3xl font-bold mb-1">{{ total_notifications|intcomma }}</h3>
+                <p class="opacity-60 text-sm">Total Notifications</p>
+                <div class="progress-bar mt-3">
+                    <div class="progress-fill" style="width: 75%"></div>
+                </div>
+            </div>
+
+            <!-- Unread Notifications -->
+            <div class="glass-card p-6 rounded-2xl stat-card hover-lift">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-14 h-14 bg-gradient-to-br from-green-500 to-green-600 rounded-xl flex items-center justify-center icon-pulse">
+                        <i class="fas fa-envelope-open text-white text-2xl"></i>
+                    </div>
+                    <span class="badge badge-warning">{{ unread_notifications }} Unread</span>
+                </div>
+                <h3 class="text-3xl font-bold mb-1">{{ unread_notifications }}</h3>
+                <p class="opacity-60 text-sm">Unread Notifications</p>
+                <div class="progress-bar mt-3">
+                    <div class="progress-fill" style="width: 60%"></div>
+                </div>
+            </div>
+
+            <!-- SMS Notifications -->
+            <div class="glass-card p-6 rounded-2xl stat-card hover-lift">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-14 h-14 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl flex items-center justify-center icon-pulse">
+                        <i class="fas fa-sms text-white text-2xl"></i>
+                    </div>
+                    <span class="badge badge-success">+15.3%</span>
+                </div>
+                <h3 class="text-3xl font-bold mb-1">{{ sms_notifications|intcomma }}</h3>
+                <p class="opacity-60 text-sm">SMS Notifications</p>
+                <div class="progress-bar mt-3">
+                    <div class="progress-fill" style="width: 85%"></div>
+                </div>
+            </div>
+
+            <!-- Failed SMS -->
+            <div class="glass-card p-6 rounded-2xl stat-card hover-lift">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-14 h-14 bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl flex items-center justify-center icon-pulse">
+                        <i class="fas fa-exclamation-triangle text-white text-2xl"></i>
+                    </div>
+                    <span class="badge badge-danger">{{ failed_sms }} Failed</span>
+                </div>
+                <h3 class="text-3xl font-bold mb-1">{{ failed_sms }}</h3>
+                <p class="opacity-60 text-sm">Failed SMS</p>
+                <div class="progress-bar mt-3">
+                    <div class="progress-fill" style="width: 45%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Language Distribution -->
+        <div class="glass-card p-6 rounded-2xl hover-lift mb-8 hidden" id="languageStats">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-xl font-bold">User Language Distribution</h3>
+                <button class="btn-secondary" id="closeLanguageStats">
+                    <i class="fas fa-times mr-2"></i>Close
+                </button>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {% for stat in language_stats %}
+                <div class="text-center p-4 glass-card rounded-xl">
+                    <div class="text-2xl font-bold mb-2">{{ stat.count }}</div>
+                    <div class="text-sm opacity-60">
+                        {% if stat.language_pref == 'en' %}English
+                        {% elif stat.language_pref == 'am' %}Amharic
+                        {% elif stat.language_pref == 'or' %}Oromo
+                        {% elif stat.language_pref == 'ti' %}Tigrigna
+                        {% else %}{{ stat.language_pref }}{% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Urgent Payment Reminders (2 days or less) -->
+        <div class="glass-card p-6 rounded-2xl hover-lift mb-8">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-xl font-bold">📅 Upcoming Draws (2 Days or Less)</h3>
+                <span class="text-sm opacity-60">Manually send payment reminders to unpaid members</span>
+            </div>
+            
+            <div id="upcomingDrawsContainer">
+                <!-- Upcoming draws will be loaded here -->
+                <div class="text-center py-8">
+                    <i class="fas fa-spinner fa-spin text-2xl opacity-60 mb-2"></i>
+                    <p class="opacity-60">Loading upcoming draws...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notification Actions -->
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-8 mb-8">
+            <!-- Send Notification - Wider Card -->
+            <div class="glass-card p-6 rounded-2xl hover-lift">
+                <h3 class="text-xl font-bold mb-4">Send Multi-Language Notification</h3>
+                <form id="sendNotificationForm">
+                    {% csrf_token %}
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Recipient Type</label>
+                                <select name="recipient_type" class="w-full glass-card p-3 rounded-xl border-none outline-none">
+                                    <option value="all">All Users</option>
+                                    <option value="equb">Specific Equb</option>
+                                    <option value="user">Specific User</option>
+                                    <option value="unpaid">Unpaid Members (Equb)</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Notification Type</label>
+                                <select name="notification_type" class="w-full glass-card p-3 rounded-xl border-none outline-none">
+                                    <option value="info">Information</option>
+                                    <option value="alert">Alert</option>
+                                    <option value="reminder">Reminder</option>
+                                    <option value="payment">Payment</option>
+                                    <option value="draw">Draw</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <!-- Dynamic Selection Fields -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- Equb Selection (Hidden by default) -->
+                            <div id="equbSelection" class="hidden">
+                                <label class="block text-sm font-medium mb-2">Select Equb</label>
+                                <select name="equb_id" class="w-full glass-card p-3 rounded-xl border-none outline-none">
+                                    <option value="">Select an Equb</option>
+                                    {% for equb in equbs %}
+                                    <option value="{{ equb.id }}">{{ equb.name_en }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            
+                            <!-- User Selection (Hidden by default) -->
+                            <div id="userSelection" class="hidden">
+                                <label class="block text-sm font-medium mb-2">Select User</label>
+                                <select name="user_id" class="w-full glass-card p-3 rounded-xl border-none outline-none">
+                                    <option value="">Select a User</option>
+                                    {% for user in users %}
+                                    <option value="{{ user.id }}">{{ user.full_name }} ({{ user.email }})</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <!-- Unpaid Equb Selection (Hidden by default) -->
+                            <div id="unpaidEqubSelection" class="hidden">
+                                <label class="block text-sm font-medium mb-2">Select Equb for Unpaid Members</label>
+                                <select name="unpaid_equb_id" class="w-full glass-card p-3 rounded-xl border-none outline-none">
+                                    <option value="">Select an Equb</option>
+                                    {% for equb in active_equbs %}
+                                    <option value="{{ equb.id }}">{{ equb.name_en }} (Round {{ equb.current_round }})</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Channel</label>
+                                <select name="channel" class="w-full glass-card p-3 rounded-xl border-none outline-none">
+                                    <option value="app">App Only</option>
+                                    <option value="sms">SMS Only</option>
+                                    <option value="both">Both App and SMS</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Multi-language Message Inputs -->
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-2">
+                                    <i class="fas fa-language mr-2"></i>Multi-language Messages
+                                    <span class="text-xs opacity-60 ml-2">(Users will receive messages in their preferred language)</span>
+                                </label>
+                                
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-xs font-medium mb-1">English Message</label>
+                                        <textarea name="message_en" class="w-full glass-card p-3 rounded-xl border-none outline-none h-24" placeholder="Enter English message..."></textarea>
+                                        <div class="text-xs opacity-60 text-right">
+                                            <span class="char-count" data-for="message_en">0</span>/160
+                                        </div>
+                                    </div>
+                                    
+                                    <div>
+                                        <label class="block text-xs font-medium mb-1">Amharic Message</label>
+                                        <textarea name="message_am" class="w-full glass-card p-3 rounded-xl border-none outline-none h-24" placeholder="Enter Amharic message..."></textarea>
+                                        <div class="text-xs opacity-60 text-right">
+                                            <span class="char-count" data-for="message_am">0</span>/160
+                                        </div>
+                                    </div>
+                                    
+                                    <div>
+                                        <label class="block text-xs font-medium mb-1">Oromo Message</label>
+                                        <textarea name="message_or" class="w-full glass-card p-3 rounded-xl border-none outline-none h-24" placeholder="Enter Oromo message..."></textarea>
+                                        <div class="text-xs opacity-60 text-right">
+                                            <span class="char-count" data-for="message_or">0</span>/160
+                                        </div>
+                                    </div>
+                                    
+                                    <div>
+                                        <label class="block text-xs font-medium mb-1">Tigrigna Message</label>
+                                        <textarea name="message_ti" class="w-full glass-card p-3 rounded-xl border-none outline-none h-24" placeholder="Enter Tigrigna message..."></textarea>
+                                        <div class="text-xs opacity-60 text-right">
+                                            <span class="char-count" data-for="message_ti">0</span>/160
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="flex justify-between items-center pt-4">
+                            <div class="text-sm opacity-60">
+                                <i class="fas fa-info-circle mr-1"></i>
+                                At least one language message is required
+                            </div>
+                            <button type="submit" class="btn-primary px-8">
+                                <i class="fas fa-paper-plane mr-2"></i>Send Notification
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Notification Templates - Wider Card -->
+            <div class="glass-card p-6 rounded-2xl hover-lift">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold">Multi-language Notification Templates</h3>
+                    <span class="text-sm opacity-60">Click to use</span>
+                </div>
+                <div class="space-y-3">
+                    <!-- Standard Payment Reminder Template -->
+                    <div class="p-4 glass-card rounded-xl cursor-pointer hover:bg-green-500/10 transition-all template-item group" data-template="payment_reminder">
+                        <div class="flex items-center justify-between">
+                            <div class="flex-1">
+                                <div class="flex items-center space-x-3 mb-2">
+                                    <div class="w-10 h-10 bg-blue-500/20 rounded-lg flex items-center justify-center">
+                                        <i class="fas fa-money-bill-wave text-blue-500"></i>
+                                    </div>
+                                    <div>
+                                        <p class="font-semibold text-lg">Payment Reminder</p>
+                                        <p class="text-sm opacity-60">Standard payment reminder for equb members</p>
+                                    </div>
+                                </div>
+                                <div class="bg-black/20 rounded-lg p-3 text-sm hidden group-hover:block transition-all">
+                                    <div class="space-y-2">
+                                        <div><strong>English:</strong> "Your payment of [amount] for [equb_name] is due on [date]."</div>
+                                        <div><strong>Amharic:</strong> "የ[amount] ክፍያ ለ[equb_name] በ[date] ይጠናቀቃል።"</div>
+                                        <div><strong>Oromo:</strong> "Kaffaltii [amount] [equb_name] irratti [date] xumurama."</div>
+                                        <div><strong>Tigrigna:</strong> "ክፍሊት [amount] ን[equb_name] ኣብ [date] ይውድእ።"</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <i class="fas fa-chevron-right opacity-60 group-hover:translate-x-1 transition-transform"></i>
+                        </div>
+                    </div>
+
+                    <!-- Urgent Payment Reminder Template (2 days or less) -->
+                    <div class="p-4 glass-card rounded-xl cursor-pointer hover:bg-red-500/10 transition-all template-item group" data-template="urgent_payment_reminder">
+                        <div class="flex items-center justify-between">
+                            <div class="flex-1">
+                                <div class="flex items-center space-x-3 mb-2">
+                                    <div class="w-10 h-10 bg-red-500/20 rounded-lg flex items-center justify-center">
+                                        <i class="fas fa-clock text-red-500"></i>
+                                    </div>
+                                    <div>
+                                        <p class="font-semibold text-lg">Urgent Payment Reminder</p>
+                                        <p class="text-sm opacity-60">For unpaid members (2 days or less until draw)</p>
+                                    </div>
+                                </div>
+                                <div class="bg-black/20 rounded-lg p-3 text-sm hidden group-hover:block transition-all">
+                                    <div class="space-y-2">
+                                        <div><strong>English:</strong> "URGENT: Payment of [amount] for [equb_name] Round [round] is due in [days] days! Pay now to participate in the draw on [date]."</div>
+                                        <div><strong>Amharic:</strong> "አስቸኳይ: የ[amount] ክፍያ ለ[equb_name] ሳጥን [round] በ[days] ቀናት ውስጥ ይጠናቀቃል! በዕጣው ለመሳተፍ አሁን ይክፈሉ።"</div>
+                                        <div><strong>Oromo:</strong> "Urjiilee: Kaffaltii [amount] [equb_name] Round [round] guyyoota [days] keessatti xumurama! Tiraa irratti hirmaachuuf amma kaffala."</div>
+                                        <div><strong>Tigrigna:</strong> "ኣጸዋውዒ: ክፍሊት [amount] ን[equb_name] ዓጸብ [round] ኣብ [days] መዓልቲ ይውድእ! ኣብ ዕጣጣ ንምሳተፍ ሕጂ ክፍልዉ።"</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <i class="fas fa-chevron-right opacity-60 group-hover:translate-x-1 transition-transform"></i>
+                        </div>
+                    </div>
+
+                    <!-- Last Chance Payment Reminder Template (1 day or less) -->
+                    <div class="p-4 glass-card rounded-xl cursor-pointer hover:bg-orange-500/10 transition-all template-item group" data-template="last_chance_reminder">
+                        <div class="flex items-center justify-between">
+                            <div class="flex-1">
+                                <div class="flex items-center space-x-3 mb-2">
+                                    <div class="w-10 h-10 bg-orange-500/20 rounded-lg flex items-center justify-center">
+                                        <i class="fas fa-exclamation-triangle text-orange-500"></i>
+                                    </div>
+                                    <div>
+                                        <p class="font-semibold text-lg">Last Chance Reminder</p>
+                                        <p class="text-sm opacity-60">Final reminder for unpaid members (1 day or less)</p>
+                                    </div>
+                                </div>
+                                <div class="bg-black/20 rounded-lg p-3 text-sm hidden group-hover:block transition-all">
+                                    <div class="space-y-2">
+                                        <div><strong>English:</strong> "LAST CHANCE: Payment of [amount] for [equb_name] Round [round] is due TODAY! Pay immediately to join the draw at [time]."</div>
+                                        <div><strong>Amharic:</strong> "የመጨረሻ እድል: የ[amount] ክፍያ ለ[equb_name] ሳጥን [round] ዛሬ ይጠናቀቃል! በዕጣው ለመሳተፍ ወዲያውኑ ይክፈሉ።"</div>
+                                        <div><strong>Oromo:</strong> "Carraa itti aanu: Kaffaltii [amount] [equb_name] Round [round] har'a xumurama! Tiraa irratti hirmaachuuf yeroo sana kaffala."</div>
+                                        <div><strong>Tigrigna:</strong> "ናይ መወዳእታ ዕድል: ክፍሊት [amount] ን[equb_name] ዓጸብ [round] ሎምይ ይውድእ! ኣብ ዕጣጣ ንምሳተፍ ብኡንብኡ ክፍልዉ።"</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <i class="fas fa-chevron-right opacity-60 group-hover:translate-x-1 transition-transform"></i>
+                        </div>
+                    </div>
+
+                    <!-- Draw Announcement Template -->
+                    <div class="p-4 glass-card rounded-xl cursor-pointer hover:bg-purple-500/10 transition-all template-item group" data-template="draw_announcement">
+                        <div class="flex items-center justify-between">
+                            <div class="flex-1">
+                                <div class="flex items-center space-x-3 mb-2">
+                                    <div class="w-10 h-10 bg-purple-500/20 rounded-lg flex items-center justify-center">
+                                        <i class="fas fa-trophy text-purple-500"></i>
+                                    </div>
+                                    <div>
+                                        <p class="font-semibold text-lg">Draw Announcement</p>
+                                        <p class="text-sm opacity-60">Announce upcoming draws</p>
+                                    </div>
+                                </div>
+                                <div class="bg-black/20 rounded-lg p-3 text-sm hidden group-hover:block transition-all">
+                                    <div class="space-y-2">
+                                        <div><strong>English:</strong> "Next draw for [equb_name] on [date]. Complete payments to participate."</div>
+                                        <div><strong>Amharic:</strong> "የ[equb_name] ቀጣይ ዕጣ በ[date] ይካሄዳል። ለመሳተፍ ክፍያዎትን ይጠናቁ።"</div>
+                                        <div><strong>Oromo:</strong> "Tiraa itti aanu [equb_name] [date] irratti. Kaffaltii keessan guutaa."</div>
+                                        <div><strong>Tigrigna:</strong> "ዕጣጣ [equb_name] ኣብ [date]። ንምሳተፍ ክፍሊት ይውድእ።"</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <i class="fas fa-chevron-right opacity-60 group-hover:translate-x-1 transition-transform"></i>
+                        </div>
+                    </div>
+
+                    <!-- Welcome Message Template -->
+                    <div class="p-4 glass-card rounded-xl cursor-pointer hover:bg-green-500/10 transition-all template-item group" data-template="welcome_message">
+                        <div class="flex items-center justify-between">
+                            <div class="flex-1">
+                                <div class="flex items-center space-x-3 mb-2">
+                                    <div class="w-10 h-10 bg-green-500/20 rounded-lg flex items-center justify-center">
+                                        <i class="fas fa-hand-wave text-green-500"></i>
+                                    </div>
+                                    <div>
+                                        <p class="font-semibold text-lg">Welcome Message</p>
+                                        <p class="text-sm opacity-60">Welcome new users to the platform</p>
+                                    </div>
+                                </div>
+                                <div class="bg-black/20 rounded-lg p-3 text-sm hidden group-hover:block transition-all">
+                                    <div class="space-y-2">
+                                        <div><strong>English:</strong> "Welcome to Zemen Equb! Explore equbs matching your interests."</div>
+                                        <div><strong>Amharic:</strong> "ወደ ዘመን እቁብ እንኳን በደህና መጡ! የሚመቻችዎትን እቁቦች ያስሱ።"</div>
+                                        <div><strong>Oromo:</strong> "Baga Zemen Equb geessan! Equbwwan filannoo keessan qaban qo'achuu."</div>
+                                        <div><strong>Tigrigna:</strong> "ናብ ዘመን እቁብ ብደሓን መጻእኩም! እቁብ ከም ፍላጎትኩም ይዳሎ።"</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <i class="fas fa-chevron-right opacity-60 group-hover:translate-x-1 transition-transform"></i>
+                        </div>
+                    </div>
+
+                    <!-- Equb Activation Template -->
+                    <div class="p-4 glass-card rounded-xl cursor-pointer hover:bg-blue-500/10 transition-all template-item group" data-template="equb_activation">
+                        <div class="flex items-center justify-between">
+                            <div class="flex-1">
+                                <div class="flex items-center space-x-3 mb-2">
+                                    <div class="w-10 h-10 bg-blue-500/20 rounded-lg flex items-center justify-center">
+                                        <i class="fas fa-play-circle text-blue-500"></i>
+                                    </div>
+                                    <div>
+                                        <p class="font-semibold text-lg">Equb Activation</p>
+                                        <p class="text-sm opacity-60">Notify when equb becomes active</p>
+                                    </div>
+                                </div>
+                                <div class="bg-black/20 rounded-lg p-3 text-sm hidden group-hover:block transition-all">
+                                    <div class="space-y-2">
+                                        <div><strong>English:</strong> "Great news! [equb_name] is now active. First draw on [date]."</div>
+                                        <div><strong>Amharic:</strong> "መልካም ዜና! [equb_name] አሁን ንቁ ነው። የመጀመሪያ ዕጣ በ[date]።"</div>
+                                        <div><strong>Oromo:</strong> "Oduu gaarii! [equb_name] amma sochii qaba. Tiraa jalqabaa [date]."</div>
+                                        <div><strong>Tigrigna:</strong> "መልእኽቲ ሕጉስ! [equb_name] ሕጂ ንጡፍ እዩ። ቀዳማይ ዕጣጣ ኣብ [date]።"</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <i class="fas fa-chevron-right opacity-60 group-hover:translate-x-1 transition-transform"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Notifications -->
+        <div class="glass-card p-6 rounded-2xl hover-lift mb-8">
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h3 class="text-xl font-bold mb-1">Recent Notifications</h3>
+                    <p class="text-sm opacity-60">Latest notification activities with language info</p>
+                </div>
+                <div class="flex space-x-2">
+                    <button class="btn-secondary" id="exportBtn">Export</button>
+                    <button class="btn-primary" id="markAllReadBtn">Mark All as Read</button>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="custom-table">
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Language</th>
+                            <th>Message</th>
+                            <th>Type</th>
+                            <th>Channel</th>
+                            <th>Read Status</th>
+                            <th>SMS Status</th>
+                            <th>Related Equb</th>
+                            <th>Created</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for notification in recent_notifications %}
+                        <tr>
+                            <td class="font-semibold">{{ notification.user.full_name }}</td>
+                            <td>
+                                <span class="badge badge-info">
+                                    {% if notification.user.language_pref == 'en' %}EN
+                                    {% elif notification.user.language_pref == 'am' %}AM
+                                    {% elif notification.user.language_pref == 'or' %}OR
+                                    {% elif notification.user.language_pref == 'ti' %}TI
+                                    {% else %}{{ notification.user.language_pref }}{% endif %}
+                                </span>
+                            </td>
+                            <td class="max-w-xs truncate" title="{{ notification.final_message }}">
+                                {{ notification.final_message }}
+                            </td>
+                            <td><span class="badge badge-{{ notification.type }}">{{ notification.get_type_display }}</span></td>
+                            <td><span class="badge badge-success">{{ notification.get_channel_display }}</span></td>
+                            <td>
+                                {% if notification.is_read %}
+                                <span class="badge badge-success">Read</span>
+                                {% else %}
+                                <span class="badge badge-warning">Unread</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if notification.sms_status == 'sent' %}
+                                <span class="badge badge-success">Delivered</span>
+                                {% elif notification.sms_status == 'failed' %}
+                                <span class="badge badge-danger">Failed</span>
+                                {% else %}
+                                <span class="badge badge-secondary">Pending</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if notification.related_equb %}
+                                    {{ notification.related_equb.name_en }}
+                                {% else %}
+                                    N/A
+                                {% endif %}
+                            </td>
+                            <td>{{ notification.created_at|naturaltime }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="10" class="text-center py-4">No notifications found</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Failed SMS Notifications -->
+        <div class="glass-card p-6 rounded-2xl hover-lift mb-8">
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h3 class="text-xl font-bold mb-1">Failed SMS Notifications</h3>
+                    <p class="text-sm opacity-60">SMS notifications that failed to deliver</p>
+                </div>
+                <span class="badge badge-danger">{{ failed_sms }} Failed</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="custom-table">
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Language</th>
+                            <th>Phone</th>
+                            <th>Message</th>
+                            <th>Error</th>
+                            <th>Retry Count</th>
+                            <th>Related Equb</th>
+                            <th>Last Attempt</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for notification in failed_notifications %}
+                        <tr>
+                            <td class="font-semibold">{{ notification.user.full_name }}</td>
+                            <td>
+                                <span class="badge badge-info">
+                                    {% if notification.user.language_pref == 'en' %}EN
+                                    {% elif notification.user.language_pref == 'am' %}AM
+                                    {% elif notification.user.language_pref == 'or' %}OR
+                                    {% elif notification.user.language_pref == 'ti' %}TI
+                                    {% else %}{{ notification.user.language_pref }}{% endif %}
+                                </span>
+                            </td>
+                            <td>{{ notification.user.phone_number|default:"N/A" }}</td>
+                            <td class="max-w-xs truncate" title="{{ notification.message }}">{{ notification.message }}</td>
+                            <td>{{ notification.sms_status }}</td>
+                            <td>{{ notification.sms_retry_count|default:0 }}</td>
+                            <td>
+                                {% if notification.related_equb %}
+                                    {{ notification.related_equb.name_en }}
+                                {% else %}
+                                    N/A
+                                {% endif %}
+                            </td>
+                            <td>{{ notification.created_at|naturaltime }}</td>
+                            <td>
+                                <div class="flex space-x-2">
+                                    <button class="btn-primary text-xs px-3 py-1 retry-sms" data-id="{{ notification.id }}">Retry</button>
+                                    <button class="btn-secondary text-xs px-3 py-1 view-notification" data-id="{{ notification.id }}">View</button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="9" class="text-center py-4">No failed SMS notifications</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="mt-12 pt-6 border-t border-green-500/20 text-center opacity-60">
+            <p class="text-sm">&copy; 2025 Zemen Equb. All rights reserved. | Version 1.0.0</p>
+        </footer>
+    </main>
+
+    <!-- JavaScript for notifications functionality -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // =====================================================================
+            // 📌 ELEMENT REFERENCES
+            // =====================================================================
+            const recipientType = document.querySelector('select[name="recipient_type"]');
+            const equbSelection = document.getElementById('equbSelection');
+            const userSelection = document.getElementById('userSelection');
+            const unpaidEqubSelection = document.getElementById('unpaidEqubSelection');
+            const languageStats = document.getElementById('languageStats');
+            const languageStatsBtn = document.getElementById('languageStatsBtn');
+            const closeLanguageStats = document.getElementById('closeLanguageStats');
+            const form = document.getElementById('sendNotificationForm');
+            const searchInput = document.getElementById('searchInput');
+            const markAllReadBtn = document.getElementById('markAllReadBtn');
+            const exportBtn = document.getElementById('exportBtn');
+            const upcomingDrawsContainer = document.getElementById('upcomingDrawsContainer');
+
+            // =====================================================================
+            // 🌐 LANGUAGE STATS TOGGLE
+            // =====================================================================
+            if (languageStatsBtn && languageStats) {
+                languageStatsBtn.addEventListener('click', function() {
+                    languageStats.classList.toggle('hidden');
+                });
+            }
+
+            if (closeLanguageStats && languageStats) {
+                closeLanguageStats.addEventListener('click', function() {
+                    languageStats.classList.add('hidden');
+                });
+            }
+
+            // =====================================================================
+            // 📅 LOAD UPCOMING DRAWS (2 DAYS OR LESS)
+            // =====================================================================
+            function loadUpcomingDraws() {
+                if (!upcomingDrawsContainer) return;
+                
+                fetch('/api/notifications/upcoming-draws/')
+                    .then(async res => {
+                        const data = await res.json();
+                        if (!res.ok) {
+                            throw new Error(data.message || `HTTP ${res.status}`);
+                        }
+                        return data;
+                    })
+                    .then(data => {
+                        if (data.success) {
+                            displayUpcomingDraws(data.upcoming_draws);
+                        } else {
+                            throw new Error(data.message || 'Failed to load upcoming draws');
+                        }
+                    })
+                    .catch(err => {
+                        console.error('Error loading upcoming draws:', err);
+                        upcomingDrawsContainer.innerHTML = `
+                            <div class="text-center py-4">
+                                <i class="fas fa-exclamation-triangle text-yellow-500 text-2xl mb-2"></i>
+                                <p class="text-red-500">Error loading upcoming draws: ${err.message}</p>
+                            </div>
+                        `;
+                    });
+            }
+
+            function displayUpcomingDraws(draws) {
+                if (!draws || draws.length === 0) {
+                    upcomingDrawsContainer.innerHTML = `
+                        <div class="text-center py-4 opacity-60">
+                            <i class="fas fa-calendar-check text-2xl mb-2"></i>
+                            <p>No upcoming draws within 2 days</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                let html = '<div class="space-y-4">';
+                
+                draws.forEach(draw => {
+                    const daysLeft = draw.days_left;
+                    const isUrgent = daysLeft <= 1;
+                    const isCritical = daysLeft === 0;
+                    
+                    html += `
+                        <div class="p-4 glass-card rounded-xl ${isCritical ? 'border-l-4 border-red-500' : isUrgent ? 'border-l-4 border-orange-500' : 'border-l-4 border-yellow-500'}">
+                            <div class="flex justify-between items-start mb-2">
+                                <div>
+                                    <h4 class="font-bold text-lg">${draw.equb_name}</h4>
+                                    <p class="text-sm opacity-60">Round ${draw.current_round} • ${draw.contribution_amount} ETB</p>
+                                </div>
+                                <div class="text-right">
+                                    <span class="badge ${isCritical ? 'badge-danger' : isUrgent ? 'badge-warning' : 'badge-info'}">
+                                        ${daysLeft === 0 ? 'TODAY' : `${daysLeft} day${daysLeft !== 1 ? 's' : ''} left`}
+                                    </span>
+                                    <p class="text-xs opacity-60 mt-1">${draw.next_draw_date_formatted}</p>
+                                </div>
+                            </div>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-3">
+                                <div class="text-center p-3 glass-card rounded-lg">
+                                    <p class="text-sm opacity-60">Total Members</p>
+                                    <p class="text-xl font-bold">${draw.total_members}</p>
+                                </div>
+                                <div class="text-center p-3 glass-card rounded-lg">
+                                    <p class="text-sm opacity-60">Paid Members</p>
+                                    <p class="text-xl font-bold text-green-500">${draw.paid_members}</p>
+                                </div>
+                                <div class="text-center p-3 glass-card rounded-lg ${draw.unpaid_members > 0 ? 'bg-red-500/10' : 'bg-green-500/10'}">
+                                    <p class="text-sm opacity-60">Unpaid Members</p>
+                                    <p class="text-xl font-bold ${draw.unpaid_members > 0 ? 'text-red-500' : 'text-green-500'}">${draw.unpaid_members}</p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex justify-between items-center mt-4">
+                                <button class="btn-primary text-sm px-4 py-2 view-unpaid-btn" data-equb-id="${draw.equb_id}" data-equb-name="${draw.equb_name}" data-amount="${draw.contribution_amount}" data-round="${draw.current_round}">
+                                    <i class="fas fa-eye mr-2"></i>View Unpaid Members
+                                </button>
+                                
+                                <button class="btn-danger text-sm px-4 py-2 send-urgent-reminder-btn" data-equb-id="${draw.equb_id}" data-equb-name="${draw.equb_name}" data-amount="${draw.contribution_amount}" data-round="${draw.current_round}" data-days-left="${daysLeft}" ${draw.unpaid_members === 0 ? 'disabled' : ''}>
+                                    <i class="fas fa-bell mr-2"></i>Send Urgent Reminder
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                html += '</div>';
+                upcomingDrawsContainer.innerHTML = html;
+                
+                // Add event listeners to buttons
+                document.querySelectorAll('.view-unpaid-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const equbId = this.getAttribute('data-equb-id');
+                        const equbName = this.getAttribute('data-equb-name');
+                        const amount = this.getAttribute('data-amount');
+                        const round = this.getAttribute('data-round');
+                        
+                        showUnpaidMembersModal(equbId, equbName, amount, round);
+                    });
+                });
+                
+                document.querySelectorAll('.send-urgent-reminder-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        if (this.disabled) return;
+                        
+                        const equbId = this.getAttribute('data-equb-id');
+                        const equbName = this.getAttribute('data-equb-name');
+                        const amount = this.getAttribute('data-amount');
+                        const round = this.getAttribute('data-round');
+                        const daysLeft = parseInt(this.getAttribute('data-days-left'));
+                        
+                        sendUrgentPaymentReminder(equbId, equbName, amount, round, daysLeft);
+                    });
+                });
+            }
+
+            // =====================================================================
+            // 👁️ SHOW UNPAID MEMBERS MODAL
+            // =====================================================================
+            function showUnpaidMembersModal(equbId, equbName, amount, round) {
+                // Create modal
+                const modal = document.createElement('div');
+                modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4';
+                modal.innerHTML = `
+                    <div class="glass-card rounded-2xl p-6 max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h3 class="text-xl font-bold">Unpaid Members for ${equbName}</h3>
+                                <p class="text-sm opacity-60">Round ${round} • ${amount} ETB • Showing all unpaid members</p>
+                            </div>
+                            <button class="text-gray-400 hover:text-white text-xl close-modal">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                        
+                        <div id="unpaidMembersList" class="mb-4">
+                            <div class="text-center py-4">
+                                <i class="fas fa-spinner fa-spin text-2xl opacity-60"></i>
+                                <p class="mt-2 opacity-60">Loading unpaid members...</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex justify-end space-x-2">
+                            <button class="btn-secondary close-modal">Close</button>
+                            <button class="btn-primary" id="sendCustomReminderBtn" disabled>
+                                <i class="fas fa-paper-plane mr-2"></i>Send Custom Reminder
+                            </button>
+                        </div>
+                    </div>
+                `;
+                
+                document.body.appendChild(modal);
+                
+                // Load unpaid members
+                fetch(`/api/equbs/${equbId}/unpaid-members/`)
+                    .then(async res => {
+                        const data = await res.json();
+                        if (!res.ok) {
+                            throw new Error(data.message || `HTTP ${res.status}`);
+                        }
+                        return data;
+                    })
+                    .then(data => {
+                        if (data.success) {
+                            displayUnpaidMembersInModal(data.unpaid_members);
+                            
+                            // Enable send button if there are unpaid members
+                            if (data.unpaid_members.length > 0) {
+                                const sendBtn = document.getElementById('sendCustomReminderBtn');
+                                sendBtn.disabled = false;
+                                sendBtn.addEventListener('click', () => {
+                                    modal.remove();
+                                    // Populate the main form with this equb's unpaid members
+                                    populateUnpaidForm(equbId, equbName, amount, round);
+                                });
+                            }
+                        } else {
+                            throw new Error(data.message || 'Failed to load unpaid members');
+                        }
+                    })
+                    .catch(err => {
+                        document.getElementById('unpaidMembersList').innerHTML = `
+                            <div class="text-center py-4 text-red-500">
+                                <i class="fas fa-exclamation-triangle text-2xl mb-2"></i>
+                                <p>Error: ${err.message}</p>
+                            </div>
+                        `;
+                    });
+                
+                // Close modal handlers
+                modal.querySelectorAll('.close-modal').forEach(btn => {
+                    btn.addEventListener('click', () => modal.remove());
+                });
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) modal.remove();
+                });
+            }
+
+            function displayUnpaidMembersInModal(members) {
+                const container = document.getElementById('unpaidMembersList');
+                
+                if (!members || members.length === 0) {
+                    container.innerHTML = `
+                        <div class="text-center py-4 opacity-60">
+                            <i class="fas fa-check-circle text-green-500 text-2xl mb-2"></i>
+                            <p>All members have paid for this round</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                let html = `
+                    <div class="mb-3">
+                        <span class="badge badge-danger">${members.length} unpaid member${members.length !== 1 ? 's' : ''}</span>
+                    </div>
+                    <div class="space-y-2 max-h-64 overflow-y-auto">
+                `;
+                
+                members.forEach(member => {
+                    html += `
+                        <div class="flex items-center justify-between p-3 glass-card rounded-lg">
+                            <div>
+                                <p class="font-semibold">${member.name}</p>
+                                <div class="flex items-center space-x-3 mt-1">
+                                    <span class="text-xs opacity-60">
+                                        <i class="fas fa-envelope mr-1"></i>${member.email || 'No email'}
+                                    </span>
+                                    <span class="text-xs opacity-60">
+                                        <i class="fas fa-phone mr-1"></i>${member.phone || 'No phone'}
+                                    </span>
+                                   
+                                </div>
+                            </div>
+                            <span class="badge badge-warning">Unpaid</span>
+                        </div>
+                    `;
+                });
+                
+                html += '</div>';
+                container.innerHTML = html;
+            }
+
+            // =====================================================================
+            // 🔔 SEND URGENT PAYMENT REMINDER
+            // =====================================================================
+            function sendUrgentPaymentReminder(equbId, equbName, amount, round, daysLeft) {
+                const button = event?.target || document.querySelector(`[data-equb-id="${equbId}"]`);
+                const originalText = button.innerHTML;
+                
+                button.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Sending...';
+                button.disabled = true;
+
+                // Determine message based on days left
+                let templateType = 'urgent_payment_reminder';
+                if (daysLeft === 0) {
+                    templateType = 'last_chance_reminder';
+                } else if (daysLeft === 1) {
+                    templateType = 'urgent_payment_reminder';
+                }
+
+                // Prepare the data for the API
+                const data = {
+                    recipient_type: 'unpaid',
+                    notification_type: 'reminder',
+                    channel: 'both',  // Both app and SMS
+                    unpaid_equb_id: equbId
+                };
+
+                // Use the appropriate template
+                const templates = {
+                    'urgent_payment_reminder': {
+                        'message_en': `URGENT: Payment of ${amount} ETB for ${equbName} Round ${round} is due in ${daysLeft} day${daysLeft !== 1 ? 's' : ''}! Pay now to participate in the draw.`,
+                        'message_am': `አስቸኳይ: የ${amount} ብር ክፍያ ለ${equbName} ሳጥን ${round} በ${daysLeft} ቀናት ውስጥ ይጠናቀቃል! በዕጣው ለመሳተፍ አሁን ይክፈሉ።`,
+                        'message_or': `Urjiilee: Kaffaltii ${amount} ETB ${equbName} Round ${round} guyyoota ${daysLeft} keessatti xumurama! Tiraa irratti hirmaachuuf amma kaffala.`,
+                        'message_ti': `ኣጸዋውዒ: ክፍሊት ${amount} ብር ን${equbName} ዓጸብ ${round} ኣብ ${daysLeft} መዓልቲ ይውድእ! ኣብ ዕጣጣ ንምሳተፍ ሕጂ ክፍልዉ።`
+                    },
+                    'last_chance_reminder': {
+                        'message_en': `LAST CHANCE: Payment of ${amount} ETB for ${equbName} Round ${round} is due TODAY! Pay immediately to join the draw.`,
+                        'message_am': `የመጨረሻ እድል: የ${amount} ብር ክፍያ ለ${equbName} ሳጥን ${round} ዛሬ ይጠናቀቃል! በዕጣው ለመሳተፍ ወዲያውኑ ይክፈሉ።`,
+                        'message_or': `Carraa itti aanu: Kaffaltii ${amount} ETB ${equbName} Round ${round} har'a xumurama! Tiraa irratti hirmaachuuf yeroo sana kaffala.`,
+                        'message_ti': `ናይ መወዳእታ ዕድል: ክፍሊት ${amount} ብር ን${equbName} ዓጸብ ${round} ሎምይ ይውድእ! ኣብ ዕጣጣ ንምሳተፍ ብኡንብኡ ክፍልዉ።`
+                    }
+                };
+
+                const template = templates[templateType];
+                data.message_en = template.message_en;
+                data.message_am = template.message_am;
+                data.message_or = template.message_or;
+                data.message_ti = template.message_ti;
+
+                fetch('/api/notifications/send/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    },
+                    body: JSON.stringify(data)
+                })
+                .then(async res => {
+                    const responseData = await res.json();
+                    if (!res.ok) {
+                        throw new Error(responseData.message || `HTTP ${res.status}`);
+                    }
+                    return responseData;
+                })
+                .then(data => {
+                    if (data.success) {
+                        showNotification('success', data.message);
+                        // Reload upcoming draws to update counts
+                        setTimeout(() => loadUpcomingDraws(), 1000);
+                    } else {
+                        throw new Error(data.message || 'Failed to send payment reminder');
+                    }
+                })
+                .catch(err => {
+                    console.error('Urgent payment reminder error:', err);
+                    showNotification('error', err.message || 'Error sending payment reminder');
+                    button.innerHTML = originalText;
+                    button.disabled = false;
+                });
+            }
+
+            // =====================================================================
+            // 📝 POPULATE UNPAID FORM
+            // =====================================================================
+            function populateUnpaidForm(equbId, equbName, amount, round) {
+                // Set recipient type to "unpaid"
+                recipientType.value = 'unpaid';
+                handleRecipientTypeChange.call(recipientType);
+                
+                // Set the equb in the unpaid dropdown
+                const unpaidSelect = document.querySelector('select[name="unpaid_equb_id"]');
+                if (unpaidSelect) {
+                    unpaidSelect.value = equbId;
+                }
+                
+                // Set notification type to reminder
+                document.querySelector('select[name="notification_type"]').value = 'reminder';
+                
+                // Set channel to both
+                document.querySelector('select[name="channel"]').value = 'both';
+                
+                // Focus on the message fields
+                document.querySelector('textarea[name="message_en"]').focus();
+                
+                showNotification('info', `Form prepared for ${equbName} unpaid members. Customize your message below.`);
+            }
+
+            // =====================================================================
+            // ✍️ CHARACTER COUNT HANDLERS FOR MULTI-LANGUAGE
+            // =====================================================================
+            function initializeCharacterCounters() {
+                document.querySelectorAll('textarea[name^="message_"]').forEach(textarea => {
+                    const updateCounter = function() {
+                        const count = this.value.length;
+                        const counter = document.querySelector(`.char-count[data-for="${this.name}"]`);
+                        if (counter) {
+                            counter.textContent = count;
+                            if (count > 160) {
+                                counter.classList.add('text-red-500');
+                                counter.classList.remove('opacity-60');
+                            } else {
+                                counter.classList.remove('text-red-500');
+                                counter.classList.add('opacity-60');
+                            }
+                        }
+                    };
+
+                    textarea.addEventListener('input', updateCounter);
+                    
+                    // Initialize counts on page load
+                    updateCounter.call(textarea);
+                });
+            }
+            initializeCharacterCounters();
+
+            // =====================================================================
+            // 🔍 SEARCH FUNCTIONALITY
+            // =====================================================================
+            if (searchInput) {
+                searchInput.addEventListener('input', function() {
+                    const searchTerm = this.value.toLowerCase().trim();
+                    const tables = document.querySelectorAll('.custom-table tbody');
+                    
+                    tables.forEach(table => {
+                        const rows = table.querySelectorAll('tr');
+                        let visibleCount = 0;
+                        
+                        rows.forEach(row => {
+                            const text = row.textContent.toLowerCase();
+                            if (text.includes(searchTerm)) {
+                                row.style.display = '';
+                                visibleCount++;
+                            } else {
+                                row.style.display = 'none';
+                            }
+                        });
+
+                        // Show "no results" message if needed
+                        const tableContainer = table.closest('.overflow-x-auto');
+                        let noResultsRow = tableContainer.querySelector('.no-results-row');
+                        
+                        if (visibleCount === 0 && searchTerm) {
+                            if (!noResultsRow) {
+                                noResultsRow = document.createElement('tr');
+                                noResultsRow.className = 'no-results-row';
+                                noResultsRow.innerHTML = `<td colspan="10" class="text-center py-4 text-gray-500">No notifications found matching "${searchTerm}"</td>`;
+                                table.appendChild(noResultsRow);
+                            }
+                        } else if (noResultsRow) {
+                            noResultsRow.remove();
+                        }
+                    });
+                });
+            }
+
+            // =====================================================================
+            // 🎯 HANDLE RECIPIENT TYPE SWITCHING
+            // =====================================================================
+            function handleRecipientTypeChange() {
+                equbSelection.classList.add('hidden');
+                userSelection.classList.add('hidden');
+                unpaidEqubSelection.classList.add('hidden');
+
+                if (this.value === 'equb') {
+                    equbSelection.classList.remove('hidden');
+                } else if (this.value === 'user') {
+                    userSelection.classList.remove('hidden');
+                } else if (this.value === 'unpaid') {
+                    unpaidEqubSelection.classList.remove('hidden');
+                }
+            }
+            recipientType.addEventListener('change', handleRecipientTypeChange);
+
+            // =====================================================================
+            // 📥 MULTI-LANGUAGE TEMPLATE MESSAGE SYSTEM
+            // =====================================================================
+            const notificationTemplates = {
+                'payment_reminder': {
+                    'message_en': 'Your payment of [amount] for [equb_name] is due on [date]. Please make your payment to remain eligible for draws.',
+                    'message_am': 'የ[amount] ክፍያ ለ[equb_name] በ[date] ይጠናቀቃል። ለዕጣ ለመሳተፍ ክፍያዎትን ያድርጉ።',
+                    'message_or': 'Kaffaltii [amount] [equb_name] irratti [date] xumurama. Tiraa irratti hirmaachuuf kaffaltii keessan hojjedhaa.',
+                    'message_ti': 'ክፍሊት [amount] ን[equb_name] ኣብ [date] ይውድእ። ንምሳተፍ ኣብ ዕጣጣ ክፍሊትኩም ይግበሩ።'
+                },
+                'urgent_payment_reminder': {
+                    'message_en': 'URGENT: Payment of [amount] for [equb_name] Round [round] is due in [days] days! Pay now to participate in the draw on [date].',
+                    'message_am': 'አስቸኳይ: የ[amount] ክፍያ ለ[equb_name] ሳጥን [round] በ[days] ቀናት ውስጥ ይጠናቀቃል! በዕጣው ለመሳተፍ አሁን ይክፈሉ።',
+                    'message_or': 'Urjiilee: Kaffaltii [amount] [equb_name] Round [round] guyyoota [days] keessatti xumurama! Tiraa irratti hirmaachuuf amma kaffala.',
+                    'message_ti': 'ኣጸዋውዒ: ክፍሊት [amount] ን[equb_name] ዓጸብ [round] ኣብ [days] መዓልቲ ይውድእ! ኣብ ዕጣጣ ንምሳተፍ ሕጂ ክፍልዉ።'
+                },
+                'last_chance_reminder': {
+                    'message_en': 'LAST CHANCE: Payment of [amount] for [equb_name] Round [round] is due TODAY! Pay immediately to join the draw at [time].',
+                    'message_am': 'የመጨረሻ እድል: የ[amount] ክፍያ ለ[equb_name] ሳጥን [round] ዛሬ ይጠናቀቃል! በዕጣው ለመሳተፍ ወዲያውኑ ይክፈሉ።',
+                    'message_or': 'Carraa itti aanu: Kaffaltii [amount] [equb_name] Round [round] har\'a xumurama! Tiraa irratti hirmaachuuf yeroo sana kaffala.',
+                    'message_ti': 'ናይ መወዳእታ ዕድል: ክፍሊት [amount] ን[equb_name] ዓጸብ [round] ሎምይ ይውድእ! ኣብ ዕጣጣ ንምሳተፍ ብኡንብኡ ክፍልዉ።'
+                },
+                'draw_announcement': {
+                    'message_en': 'Next draw for [equb_name] on [date]. Complete payments to participate in the draw.',
+                    'message_am': 'የ[equb_name] ቀጣይ ዕጣ በ[date] ይካሄዳል። በዕጣው ለመሳተፍ ክፍያዎትን ይጠናቁ።',
+                    'message_or': 'Tiraa itti aanu [equb_name] [date] irratti. Tiraa keessatti hirmaachuuf kaffaltii guutaa.',
+                    'message_ti': 'ዕጣጣ [equb_name] ኣብ [date] ክግበር እዩ። ኣብቲ ዕጣጣ ንምሳተፍ ክፍሊትኩም ይውድእ።'
+                },
+                'welcome_message': {
+                    'message_en': 'Welcome to Zemen Equb! Explore equbs matching your interests and start saving today.',
+                    'message_am': 'ወደ ዘመን እቁብ እንኳን በደህና መጡ! የሚመቻችዎትን እቁቦች ያስሱ እና ዛሬ ለመቆጠብ ይጀምሩ።',
+                    'message_or': 'Baga Zemen Equb geessan! Equbwwan filannoo keessan qaban qo\'achuu fi har\'a kuusaa eegaluu.',
+                    'message_ti': 'ናብ ዘመን እቁብ ብደሓን መጻእኩም! እቁብ ከም ፍላጎትኩም ይዳሎ ሎሚ ንምቁጠባ ጀምሩ።'
+                },
+                'equb_activation': {
+                    'message_en': 'Great news! [equb_name] is now active. First draw will be on [date].',
+                    'message_am': 'መልካም ዜና! [equb_name] አሁን ንቁ ነው። የመጀመሪያ ዕጣ በ[date] ይካሄዳል።',
+                    'message_or': 'Oduu gaarii! [equb_name] amma sochii qaba. Tiraa jalqabaa [date] irratti itti fufa.',
+                    'message_ti': 'መልእኽቲ ሕጉስ! [equb_name] ሕጂ ንጡፍ እዩ። ቀዳማይ ዕጣጣ ኣብ [date] ክግበር እዩ።'
+                }
+            };
+
+            function initializeTemplateSystem() {
+                document.querySelectorAll('.template-item').forEach(item => {
+                    item.addEventListener('click', function() {
+                        const template = this.getAttribute('data-template');
+                        const messages = notificationTemplates[template] || {};
+                        
+                        // Populate all language fields
+                        Object.keys(messages).forEach(lang => {
+                            const textarea = document.querySelector(`textarea[name="${lang}"]`);
+                            if (textarea) {
+                                textarea.value = messages[lang];
+                                textarea.dispatchEvent(new Event('input')); // update counter
+                            }
+                        });
+
+                        // Highlight selected template
+                        document.querySelectorAll('.template-item').forEach(i =>
+                            i.classList.remove('ring-2', 'ring-green-500')
+                        );
+                        this.classList.add('ring-2', 'ring-green-500');
+                        
+                        showNotification('success', `"${template.replace('_', ' ')}" template loaded`);
+                    });
+                });
+            }
+            initializeTemplateSystem();
+
+            // =====================================================================
+            // 📤 FORM SUBMISSION → SEND NOTIFICATION
+            // =====================================================================
+            function handleFormSubmission(e) {
+                e.preventDefault();
+
+                const formData = new FormData(this);
+                
+                // Get multi-language messages
+                const message_en = formData.get('message_en').trim();
+                const message_am = formData.get('message_am').trim();
+                const message_or = formData.get('message_or').trim();
+                const message_ti = formData.get('message_ti').trim();
+
+                // Validation - at least one language message required
+                if (!message_en && !message_am && !message_or && !message_ti) {
+                    showNotification('error', 'Please provide message in at least one language');
+                    return;
+                }
+
+                // Validate SMS character limit
+                if (formData.get('channel') !== 'app') {
+                    const messages = [message_en, message_am, message_or, message_ti].filter(msg => msg);
+                    const hasLongMessage = messages.some(msg => msg.length > 160);
+                    if (hasLongMessage) {
+                        showNotification('warning', 'Some messages exceed 160 characters. SMS messages may be truncated.');
+                    }
+                }
+
+                const data = {
+                    recipient_type: formData.get('recipient_type'),
+                    notification_type: formData.get('notification_type'),
+                    channel: formData.get('channel'),
+                    message_en: message_en,
+                    message_am: message_am,
+                    message_or: message_or,
+                    message_ti: message_ti
+                };
+
+                // Conditional fields
+                if (data.recipient_type === 'equb') {
+                    data.equb_id = formData.get('equb_id');
+                    if (!data.equb_id) {
+                        showNotification('error', 'Please select an equb');
+                        return;
+                    }
+                } else if (data.recipient_type === 'user') {
+                    data.user_id = formData.get('user_id');
+                    if (!data.user_id) {
+                        showNotification('error', 'Please select a user');
+                        return;
+                    }
+                } else if (data.recipient_type === 'unpaid') {
+                    data.unpaid_equb_id = formData.get('unpaid_equb_id');
+                    if (!data.unpaid_equb_id) {
+                        showNotification('error', 'Please select an equb for unpaid members');
+                        return;
+                    }
+                }
+
+                // Loading UI
+                const submitBtn = this.querySelector('button[type="submit"]');
+                const originalText = submitBtn.textContent;
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Sending...';
+                submitBtn.disabled = true;
+
+                fetch('/api/notifications/send/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': formData.get('csrfmiddlewaretoken')
+                    },
+                    body: JSON.stringify(data)
+                })
+                .then(async res => {
+                    const responseData = await res.json();
+                    if (!res.ok) {
+                        throw new Error(responseData.message || `HTTP ${res.status}`);
+                    }
+                    return responseData;
+                })
+                .then(data => {
+                    if (data.success) {
+                        let successMessage = data.message || 'Notification sent successfully!';
+                        
+                        // Add language distribution to success message if available
+                        if (data.language_distribution) {
+                            const langStats = Object.entries(data.language_distribution)
+                                .filter(([lang, count]) => count > 0)
+                                .map(([lang, count]) => `${getLanguageName(lang)}: ${count}`)
+                                .join(', ');
+                            
+                            if (langStats) {
+                                successMessage += ` (${langStats})`;
+                            }
+                        }
+                        
+                        showNotification('success', successMessage);
+                        
+                        // Reset form
+                        this.reset();
+                        document.querySelectorAll('.char-count').forEach(el => {
+                            el.textContent = '0';
+                            el.classList.remove('text-red-500');
+                            el.classList.add('opacity-60');
+                        });
+                        
+                        // Remove template highlight
+                        document.querySelectorAll('.template-item').forEach(i =>
+                            i.classList.remove('ring-2', 'ring-green-500')
+                        );
+                        
+                        // Reload page after delay to show updated data
+                        setTimeout(() => {
+                            location.reload();
+                        }, 2000);
+                    } else {
+                        showNotification('error', data.message || 'Failed to send notification');
+                    }
+                })
+                .catch(err => {
+                    console.error('Notification send error:', err);
+                    showNotification('error', err.message || 'Error sending notification');
+                })
+                .finally(() => {
+                    submitBtn.textContent = originalText;
+                    submitBtn.disabled = false;
+                });
+            }
+            form.addEventListener('submit', handleFormSubmission);
+
+            // =====================================================================
+            // ✔️ MARK ALL NOTIFICATIONS AS READ
+            // =====================================================================
+            if (markAllReadBtn) {
+                markAllReadBtn.addEventListener('click', function() {
+                    const button = this;
+                    const originalText = button.textContent;
+                    
+                    button.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Marking...';
+                    button.disabled = true;
+
+                    fetch('/api/notifications/mark-read/', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': '{{ csrf_token }}'
+                        }
+                    })
+                    .then(async res => {
+                        const data = await res.json();
+                        if (!res.ok) {
+                            throw new Error(data.message || `HTTP ${res.status}`);
+                        }
+                        return data;
+                    })
+                    .then(data => {
+                        if (data.success) {
+                            showNotification('success', data.message || 'All notifications marked as read');
+                            setTimeout(() => location.reload(), 1000);
+                        } else {
+                            throw new Error(data.message || 'Failed to mark notifications as read');
+                        }
+                    })
+                    .catch(err => {
+                        console.error('Mark read error:', err);
+                        showNotification('error', err.message || 'Error marking notifications as read');
+                        button.textContent = originalText;
+                        button.disabled = false;
+                    });
+                });
+            }
+
+            // =====================================================================
+            // 🔁 RETRY FAILED SMS
+            // =====================================================================
+            function initializeSMSRetry() {
+                document.querySelectorAll('.retry-sms').forEach(button => {
+                    button.addEventListener('click', function() {
+                        const id = this.getAttribute('data-id');
+                        const button = this;
+                        
+                        // Show loading state
+                        const originalText = button.textContent;
+                        button.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i>Retrying...';
+                        button.disabled = true;
+
+                        fetch(`/api/notifications/${id}/retry-sms/`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRFToken': '{{ csrf_token }}'
+                            }
+                        })
+                        .then(async res => {
+                            const data = await res.json();
+                            if (!res.ok) {
+                                throw new Error(data.message || `HTTP ${res.status}`);
+                            }
+                            return data;
+                        })
+                        .then(data => {
+                            if (data.success) {
+                                showNotification('success', data.message || 'SMS retry initiated');
+                                setTimeout(() => location.reload(), 1000);
+                            } else {
+                                throw new Error(data.message || 'Failed to retry SMS');
+                            }
+                        })
+                        .catch(err => {
+                            console.error('SMS retry error:', err);
+                            showNotification('error', err.message || 'Error retrying SMS');
+                            button.textContent = originalText;
+                            button.disabled = false;
+                        });
+                    });
+                });
+            }
+            initializeSMSRetry();
+
+            // =====================================================================
+            // 🔔 IMPROVED NOTIFICATION ALERT SYSTEM
+            // =====================================================================
+            function showNotification(type, message) {
+                // Remove any existing notifications
+                document.querySelectorAll('.custom-notification').forEach(notif => notif.remove());
+
+                // Create notification element
+                const notification = document.createElement('div');
+                notification.className = `custom-notification fixed top-4 right-4 glass-card p-4 rounded-xl shadow-lg z-50 transform transition-all duration-300 border-l-4 ${
+                    type === 'success' ? 'border-green-500' :
+                    type === 'error' ? 'border-red-500' :
+                    type === 'warning' ? 'border-yellow-500' : 'border-blue-500'
+                }`;
+                
+                const icons = {
+                    success: 'fa-check-circle',
+                    error: 'fa-exclamation-circle',
+                    warning: 'fa-exclamation-triangle',
+                    info: 'fa-info-circle'
+                };
+                
+                const colors = {
+                    success: 'text-green-500',
+                    error: 'text-red-500',
+                    warning: 'text-yellow-500',
+                    info: 'text-blue-500'
+                };
+
+                notification.innerHTML = `
+                    <div class="flex items-center space-x-3">
+                        <i class="fas ${icons[type]} ${colors[type]} text-xl"></i>
+                        <div class="flex-1 min-w-0">
+                            <p class="font-semibold capitalize text-sm">${type}</p>
+                            <p class="text-sm opacity-80 truncate">${message}</p>
+                        </div>
+                        <button class="ml-2 text-gray-400 hover:text-white transition-colors flex-shrink-0">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                `;
+                
+                document.body.appendChild(notification);
+                
+                // Add click handler for close button
+                const closeBtn = notification.querySelector('button');
+                closeBtn.addEventListener('click', () => {
+                    notification.remove();
+                });
+                
+                // Auto remove after 5 seconds
+                setTimeout(() => {
+                    if (notification.parentElement) {
+                        notification.style.opacity = '0';
+                        notification.style.transform = 'translateX(100%)';
+                        setTimeout(() => notification.remove(), 300);
+                    }
+                }, 5000);
+            }
+
+            // =====================================================================
+            // 🛠️ UTILITY FUNCTIONS
+            // =====================================================================
+            function getLanguageName(code) {
+                const languages = {
+                    'en': 'English',
+                    'am': 'Amharic',
+                    'or': 'Oromo',
+                    'ti': 'Tigrigna'
+                };
+                return languages[code] || code.toUpperCase();
+            }
+
+            // =====================================================================
+            // 🎯 INITIALIZE COMPONENTS
+            // =====================================================================
+            console.log('✅ Notifications management system initialized');
+            
+            // Load upcoming draws on page load
+            loadUpcomingDraws();
+        });
+    </script>
+{% endblock %}

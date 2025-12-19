@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Equb MVP - Transactions Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #e2e8f0;
+            overflow-x: hidden;
+            transition: all 0.3s ease;
+        }
+
+        body.light-mode {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            color: #1e293b;
+        }
+
+        /* Animated Background */
+        .animated-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .animated-bg::before {
+            content: '';
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(99, 209, 47, 0.1) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: moveGrid 20s linear infinite;
+        }
+
+        @keyframes moveGrid {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(50px, 50px); }
+        }
+
+        .floating-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(60px);
+            opacity: 0.3;
+            animation: float 15s ease-in-out infinite;
+        }
+
+        .orb-1 {
+            width: 300px;
+            height: 300px;
+            background: #63d12f;
+            top: 10%;
+            left: 20%;
+            animation-delay: 0s;
+        }
+
+        .orb-2 {
+            width: 250px;
+            height: 250px;
+            background: #49b11f;
+            bottom: 20%;
+            right: 15%;
+            animation-delay: 5s;
+        }
+
+        .orb-3 {
+            width: 200px;
+            height: 200px;
+            background: #63d12f;
+            top: 50%;
+            left: 50%;
+            animation-delay: 10s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(30px, -30px) scale(1.1); }
+            66% { transform: translate(-20px, 20px) scale(0.9); }
+        }
+
+        /* Glassmorphism Cards */
+        .glass-card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(99, 209, 47, 0.2);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        body.light-mode .glass-card {
+            background: rgba(255, 255, 255, 0.8);
+            border: 1px solid rgba(73, 177, 31, 0.2);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .glass-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(99, 209, 47, 0.3);
+        }
+
+        /* Sidebar Styles */
+        .sidebar {
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(99, 209, 47, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        body.light-mode .sidebar {
+            background: rgba(255, 255, 255, 0.95);
+            border-right: 1px solid rgba(73, 177, 31, 0.2);
+        }
+
+        .sidebar-link {
+            position: relative;
+            padding: 12px 20px;
+            margin: 5px 10px;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            overflow: hidden;
+        }
+
+        .sidebar-link::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 0;
+            height: 100%;
+            background: linear-gradient(90deg, #63d12f, #49b11f);
+            transition: width 0.3s ease;
+            z-index: -1;
+        }
+
+        .sidebar-link:hover::before,
+        .sidebar-link.active::before {
+            width: 100%;
+        }
+
+        .sidebar-link:hover,
+        .sidebar-link.active {
+            color: white;
+            transform: translateX(5px);
+        }
+
+        /* Stats Card Animation */
+        .stat-card {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(99, 209, 47, 0.1), transparent);
+            transform: rotate(45deg);
+            animation: shimmer 3s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(30, 41, 59, 0.3);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #63d12f, #49b11f);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(180deg, #49b11f, #63d12f);
+        }
+
+        /* Toggle Switch */
+        .toggle-switch {
+            position: relative;
+            width: 60px;
+            height: 30px;
+            background: rgba(99, 209, 47, 0.3);
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .toggle-switch::before {
+            content: '';
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            background: #63d12f;
+            border-radius: 50%;
+            top: 3px;
+            left: 3px;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        body.light-mode .toggle-switch::before {
+            left: 33px;
+            background: #49b11f;
+        }
+
+        /* Table Styles */
+        .custom-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 8px;
+        }
+
+        .custom-table thead tr {
+            background: rgba(99, 209, 47, 0.1);
+        }
+
+        .custom-table tbody tr {
+            background: rgba(30, 41, 59, 0.5);
+            transition: all 0.3s ease;
+        }
+
+        body.light-mode .custom-table tbody tr {
+            background: rgba(255, 255, 255, 0.7);
+        }
+
+        .custom-table tbody tr:hover {
+            background: rgba(99, 209, 47, 0.2);
+            transform: scale(1.01);
+        }
+
+        .custom-table th,
+        .custom-table td {
+            padding: 15px;
+            text-align: left;
+        }
+
+        .custom-table th:first-child,
+        .custom-table td:first-child {
+            border-radius: 12px 0 0 12px;
+        }
+
+        .custom-table th:last-child,
+        .custom-table td:last-child {
+            border-radius: 0 12px 12px 0;
+        }
+
+        /* Badge Styles */
+        .badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-block;
+        }
+
+        .badge-success {
+            background: rgba(99, 209, 47, 0.2);
+            color: #63d12f;
+            border: 1px solid #63d12f;
+        }
+
+        .badge-warning {
+            background: rgba(251, 191, 36, 0.2);
+            color: #fbbf24;
+            border: 1px solid #fbbf24;
+        }
+
+        .badge-danger {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+            border: 1px solid #ef4444;
+        }
+
+        .badge-info {
+            background: rgba(59, 130, 246, 0.2);
+            color: #3b82f6;
+            border: 1px solid #3b82f6;
+        }
+
+        /* Button Styles */
+        .btn-primary {
+            background: linear-gradient(135deg, #63d12f, #49b11f);
+            color: white;
+            padding: 10px 24px;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(99, 209, 47, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 209, 47, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(99, 209, 47, 0.1);
+            color: #63d12f;
+            padding: 10px 24px;
+            border-radius: 12px;
+            border: 1px solid #63d12f;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(99, 209, 47, 0.2);
+            transform: translateY(-2px);
+        }
+
+        /* Notification Dot */
+        .notification-dot {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            width: 12px;
+            height: 12px;
+            background: #ef4444;
+            border-radius: 50%;
+            border: 2px solid #0f172a;
+            animation: pulse 2s infinite;
+        }
+
+        body.light-mode .notification-dot {
+            border-color: white;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.8; }
+        }
+
+        /* Loading Animation */
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(99, 209, 47, 0.2);
+            border-top-color: #63d12f;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                position: fixed;
+                z-index: 1000;
+                height: 100vh;
+            }
+
+            .sidebar.active {
+                transform: translateX(0);
+            }
+
+            .main-content {
+                margin-left: 0 !important;
+            }
+        }
+
+        /* Progress Bar */
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(99, 209, 47, 0.2);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #63d12f, #49b11f);
+            border-radius: 10px;
+            transition: width 1s ease;
+            animation: progressShine 2s infinite;
+        }
+
+        @keyframes progressShine {
+            0% { background-position: -200px 0; }
+            100% { background-position: 200px 0; }
+        }
+
+        /* Icon Pulse */
+        .icon-pulse {
+            animation: iconPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes iconPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        /* Gradient Text */
+        .gradient-text {
+            background: linear-gradient(135deg, #63d12f, #49b11f);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Card Hover Effect */
+        .hover-lift {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .hover-lift:hover {
+            transform: translateY(-8px) scale(1.02);
+        }
+
+        /* Dropdown Menu */
+        .dropdown-menu {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            background: rgba(30, 41, 59, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(99, 209, 47, 0.2);
+            border-radius: 12px;
+            padding: 10px;
+            min-width: 200px;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-10px);
+            transition: all 0.3s ease;
+            z-index: 100;
+        }
+
+        body.light-mode .dropdown-menu {
+            background: rgba(255, 255, 255, 0.95);
+        }
+
+        .dropdown:hover .dropdown-menu {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        .dropdown-item {
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .dropdown-item:hover {
+            background: rgba(99, 209, 47, 0.2);
+        }
+
+        /* Filter Controls */
+        .filter-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .filter-select {
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid rgba(99, 209, 47, 0.2);
+            border-radius: 10px;
+            padding: 10px 15px;
+            color: #e2e8f0;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        body.light-mode .filter-select {
+            background: rgba(255, 255, 255, 0.7);
+            color: #1e293b;
+        }
+
+        .filter-select:focus {
+            border-color: #63d12f;
+            box-shadow: 0 0 0 2px rgba(99, 209, 47, 0.2);
+        }
+
+        .date-range {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .date-input {
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid rgba(99, 209, 47, 0.2);
+            border-radius: 10px;
+            padding: 10px 15px;
+            color: #e2e8f0;
+            outline: none;
+        }
+
+        body.light-mode .date-input {
+            background: rgba(255, 255, 255, 0.7);
+            color: #1e293b;
+        }
+    </style>
+</head>
+<body>
+    <!-- Animated Background -->
+    <div class="animated-bg">
+        <div class="floating-orb orb-1"></div>
+        <div class="floating-orb orb-2"></div>
+        <div class="floating-orb orb-3"></div>
+    </div>
+
+    <!-- Mobile Menu Toggle -->
+    <button id="mobileMenuBtn" class="fixed top-4 left-4 z-50 md:hidden glass-card p-3 rounded-lg">
+        <i class="fas fa-bars text-xl"></i>
+    </button>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar fixed left-0 top-0 h-screen w-64 overflow-y-auto z-40">
+        <div class="p-6">
+            <!-- Logo -->
+            <div class="flex items-center space-x-3 mb-8">
+                <div class="w-12 h-12 bg-gradient-to-br from-green-400 to-green-600 rounded-xl flex items-center justify-center">
+                    <i class="fas fa-coins text-white text-2xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold gradient-text">Equb MVP</h1>
+                    <p class="text-xs opacity-60">Admin Dashboard</p>
+                </div>
+            </div>
+
+            <!-- Navigation -->
+            <nav class="space-y-2">
+                <a href="/admin-portal/" class="sidebar-link flex items-center space-x-3">
+                    <i class="fas fa-home w-5"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="/admin-portal/users/" class="sidebar-link flex items-center space-x-3">
+                    <i class="fas fa-users w-5"></i>
+                    <span>Users</span>
+                    <span class="ml-auto badge badge-success">1,234</span>
+                </a>
+                <a href="/admin-portal/equbs/" class="sidebar-link flex items-center space-x-3">
+                    <i class="fas fa-layer-group w-5"></i>
+                    <span>Equbs</span>
+                    <span class="ml-auto badge badge-info">45</span>
+                </a>
+                <a href="/admin-portal/cycles/" class="sidebar-link flex items-center space-x-3">
+                    <i class="fas fa-sync w-5"></i>
+                    <span>Cycles</span>
+                </a>
+                <a href="/admin-portal/payments/" class="sidebar-link flex items-center space-x-3">
+                    <i class="fas fa-credit-card w-5"></i>
+                    <span>Payments</span>
+                    <span class="ml-auto notification-dot"></span>
+                </a>
+                <a href="/admin-portal/draws/" class="sidebar-link flex items-center space-x-3">
+                    <i class="fas fa-trophy w-5"></i>
+                    <span>Draws</span>
+                </a>
+                <a href="/admin-portal/payouts/" class="sidebar-link flex items-center space-x-3">
+                    <i class="fas fa-money-bill-wave w-5"></i>
+                    <span>Payouts</span>
+                    <span class="ml-auto badge badge-warning">12</span>
+                </a>
+                
+                <a href="/admin-portal/transactions/" class="sidebar-link active flex items-center space-x-3">
+                    <i class="fas fa-exchange-alt w-5"></i>
+                    <span>Transactions</span>
+                </a>
+                <a href="/admin-portal/notifications/" class="sidebar-link flex items-center space-x-3">
+                    <i class="fas fa-bell w-5"></i>
+                    <span>Notifications</span>
+                    <span class="ml-auto badge badge-danger">8</span>
+                </a>
+                <a href="/admin-portal/analytics/" class="sidebar-link flex items-center space-x-3">
+                    <i class="fas fa-chart-line w-5"></i>
+                    <span>Analytics</span>
+                </a>
+                <a href="/admin-portal/audit-logs/" class="sidebar-link flex items-center space-x-3">
+                    <i class="fas fa-history w-5"></i>
+                    <span>Audit Logs</span>
+                </a>
+                <a href="/admin-portal/settings/" class="sidebar-link flex items-center space-x-3">
+                    <i class="fas fa-cog w-5"></i>
+                    <span>Settings</span>
+                </a>
+            </nav>
+
+            <!-- Admin Profile -->
+            <div class="mt-8 p-4 glass-card rounded-xl">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-green-400 to-green-600 rounded-full flex items-center justify-center">
+                        <i class="fas fa-user-shield text-white"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="font-semibold text-sm">Admin User</p>
+                        <p class="text-xs opacity-60">Super Admin</p>
+                    </div>
+                    <i class="fas fa-chevron-down text-xs opacity-60"></i>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content ml-64 p-8 transition-all duration-300">
+        <!-- Top Bar -->
+        <div class="flex flex-wrap items-center justify-between mb-8 gap-4">
+            <div>
+                <h2 class="text-3xl font-bold mb-2">Transactions Management</h2>
+                <p class="opacity-60">View and manage all financial transactions in the system</p>
+            </div>
+            <div class="flex items-center space-x-4">
+                <!-- Search -->
+                <div class="glass-card px-4 py-2 rounded-xl flex items-center space-x-2">
+                    <i class="fas fa-search opacity-60"></i>
+                    <input type="text" placeholder="Search transactions..." class="bg-transparent border-none outline-none w-48">
+                </div>
+                
+                <!-- Notifications -->
+                <div class="glass-card p-3 rounded-xl cursor-pointer hover-lift relative">
+                    <i class="fas fa-bell text-xl"></i>
+                    <span class="notification-dot"></span>
+                </div>
+
+                <!-- Theme Toggle -->
+                <div class="toggle-switch" id="themeToggle"></div>
+
+                <!-- Profile Dropdown -->
+                <div class="dropdown relative">
+                    <div class="glass-card p-2 rounded-xl cursor-pointer hover-lift flex items-center space-x-2">
+                        <div class="w-8 h-8 bg-gradient-to-br from-green-400 to-green-600 rounded-full"></div>
+                        <i class="fas fa-chevron-down text-xs"></i>
+                    </div>
+                    <div class="dropdown-menu">
+                        <div class="dropdown-item"><i class="fas fa-user mr-2"></i> Profile</div>
+                        <div class="dropdown-item"><i class="fas fa-cog mr-2"></i> Settings</div>
+                        <div class="dropdown-item"><i class="fas fa-sign-out-alt mr-2"></i> Logout</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <!-- Total Transactions -->
+            <div class="glass-card p-6 rounded-2xl stat-card hover-lift">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-14 h-14 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center icon-pulse">
+                        <i class="fas fa-exchange-alt text-white text-2xl"></i>
+                    </div>
+                    <span class="badge badge-success">+8.2%</span>
+                </div>
+                <h3 class="text-3xl font-bold mb-1">8,456</h3>
+                <p class="opacity-60 text-sm">Total Transactions</p>
+                <div class="progress-bar mt-3">
+                    <div class="progress-fill" style="width: 75%"></div>
+                </div>
+            </div>
+
+            <!-- Total Volume -->
+            <div class="glass-card p-6 rounded-2xl stat-card hover-lift">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-14 h-14 bg-gradient-to-br from-green-500 to-green-600 rounded-xl flex items-center justify-center icon-pulse">
+                        <i class="fas fa-chart-bar text-white text-2xl"></i>
+                    </div>
+                    <span class="badge badge-success">+15.3%</span>
+                </div>
+                <h3 class="text-3xl font-bold mb-1">2.5M Birr</h3>
+                <p class="opacity-60 text-sm">Total Volume</p>
+                <div class="progress-bar mt-3">
+                    <div class="progress-fill" style="width: 85%"></div>
+                </div>
+            </div>
+
+            <!-- Pending Transactions -->
+            <div class="glass-card p-6 rounded-2xl stat-card hover-lift">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-14 h-14 bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl flex items-center justify-center icon-pulse">
+                        <i class="fas fa-clock text-white text-2xl"></i>
+                    </div>
+                    <span class="badge badge-warning">Pending</span>
+                </div>
+                <h3 class="text-3xl font-bold mb-1">42</h3>
+                <p class="opacity-60 text-sm">Pending Transactions</p>
+                <div class="progress-bar mt-3">
+                    <div class="progress-fill" style="width: 15%"></div>
+                </div>
+            </div>
+
+            <!-- Failed Transactions -->
+            <div class="glass-card p-6 rounded-2xl stat-card hover-lift">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-14 h-14 bg-gradient-to-br from-red-500 to-red-600 rounded-xl flex items-center justify-center icon-pulse">
+                        <i class="fas fa-times-circle text-white text-2xl"></i>
+                    </div>
+                    <span class="badge badge-danger">+5.2%</span>
+                </div>
+                <h3 class="text-3xl font-bold mb-1">23</h3>
+                <p class="opacity-60 text-sm">Failed Transactions</p>
+                <div class="progress-bar mt-3">
+                    <div class="progress-fill" style="width: 8%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter Controls -->
+        <div class="glass-card p-6 rounded-2xl mb-8">
+            <h3 class="text-xl font-bold mb-4">Filter Transactions</h3>
+            <div class="filter-controls">
+                <select class="filter-select">
+                    <option value="">All Transaction Types</option>
+                    <option value="contribution">Contribution</option>
+                    <option value="payout">Payout</option>
+                    <option value="refund">Refund</option>
+                    <option value="withdrawal">Withdrawal</option>
+                    <option value="deposit">Deposit</option>
+                    <option value="fee">Fee</option>
+                </select>
+                
+                <select class="filter-select">
+                    <option value="">All Statuses</option>
+                    <option value="pending">Pending</option>
+                    <option value="completed">Completed</option>
+                    <option value="failed">Failed</option>
+                    <option value="cancelled">Cancelled</option>
+                </select>
+                
+                <select class="filter-select">
+                    <option value="">All Payment Methods</option>
+                    <option value="bank_transfer">Bank Transfer</option>
+                    <option value="mobile_money">Mobile Money</option>
+                    <option value="credit_card">Credit Card</option>
+                    <option value="wallet">Wallet</option>
+                </select>
+                
+                <div class="date-range">
+                    <input type="date" class="date-input" id="startDate">
+                    <span>to</span>
+                    <input type="date" class="date-input" id="endDate">
+                </div>
+                
+                <button class="btn-primary">Apply Filters</button>
+                <button class="btn-secondary">Reset</button>
+            </div>
+        </div>
+
+        <!-- Transactions Table -->
+        <div class="glass-card p-6 rounded-2xl hover-lift mb-8">
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h3 class="text-xl font-bold mb-1">All Transactions</h3>
+                    <p class="text-sm opacity-60">Complete transaction history with filtering options</p>
+                </div>
+                <div class="flex space-x-2">
+                    <button class="btn-secondary flex items-center space-x-2">
+                        <i class="fas fa-file-export"></i>
+                        <span>Export</span>
+                    </button>
+                    <button class="btn-primary flex items-center space-x-2">
+                        <i class="fas fa-sync"></i>
+                        <span>Refresh</span>
+                    </button>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="custom-table">
+                    <thead>
+                        <tr>
+                            <th>Transaction ID</th>
+                            <th>User</th>
+                            <th>Type</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Payment Method</th>
+                            <th>Reference</th>
+                            <th>Timestamp</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="font-mono text-sm">TX-7A8B9C0D</td>
+                            <td class="font-semibold">John Doe</td>
+                            <td><span class="badge badge-info">Contribution</span></td>
+                            <td class="font-semibold">1,000 Birr</td>
+                            <td><span class="badge badge-success">Completed</span></td>
+                            <td>Mobile Money</td>
+                            <td class="font-mono text-sm">REF-001234</td>
+                            <td>2025-01-08 14:30</td>
+                            <td>
+                                <button class="btn-secondary text-xs px-3 py-1">Details</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="font-mono text-sm">TX-1E2F3G4H</td>
+                            <td class="font-semibold">Jane Smith</td>
+                            <td><span class="badge badge-success">Payout</span></td>
+                            <td class="font-semibold">50,000 Birr</td>
+                            <td><span class="badge badge-success">Completed</span></td>
+                            <td>Bank Transfer</td>
+                            <td class="font-mono text-sm">REF-001235</td>
+                            <td>2025-01-08 13:15</td>
+                            <td>
+                                <button class="btn-secondary text-xs px-3 py-1">Details</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="font-mono text-sm">TX-5I6J7K8L</td>
+                            <td class="font-semibold">Mike Johnson</td>
+                            <td><span class="badge badge-warning">Withdrawal</span></td>
+                            <td class="font-semibold">5,000 Birr</td>
+                            <td><span class="badge badge-warning">Pending</span></td>
+                            <td>Wallet</td>
+                            <td class="font-mono text-sm">REF-001236</td>
+                            <td>2025-01-08 11:45</td>
+                            <td>
+                                <button class="btn-secondary text-xs px-3 py-1">Details</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="font-mono text-sm">TX-9M0N1O2P</td>
+                            <td class="font-semibold">Sarah Williams</td>
+                            <td><span class="badge badge-info">Contribution</span></td>
+                            <td class="font-semibold">500 Birr</td>
+                            <td><span class="badge badge-danger">Failed</span></td>
+                            <td>Credit Card</td>
+                            <td class="font-mono text-sm">REF-001237</td>
+                            <td>2025-01-08 10:20</td>
+                            <td>
+                                <button class="btn-secondary text-xs px-3 py-1">Details</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="font-mono text-sm">TX-3Q4R5S6T</td>
+                            <td class="font-semibold">David Brown</td>
+                            <td><span class="badge badge-info">Fee</span></td>
+                            <td class="font-semibold">50 Birr</td>
+                            <td><span class="badge badge-success">Completed</span></td>
+                            <td>Wallet</td>
+                            <td class="font-mono text-sm">REF-001238</td>
+                            <td>2025-01-08 09:05</td>
+                            <td>
+                                <button class="btn-secondary text-xs px-3 py-1">Details</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="font-mono text-sm">TX-7U8V9W0X</td>
+                            <td class="font-semibold">Emily Davis</td>
+                            <td><span class="badge badge-warning">Deposit</span></td>
+                            <td class="font-semibold">10,000 Birr</td>
+                            <td><span class="badge badge-success">Completed</span></td>
+                            <td>Bank Transfer</td>
+                            <td class="font-mono text-sm">REF-001239</td>
+                            <td>2025-01-07 16:40</td>
+                            <td>
+                                <button class="btn-secondary text-xs px-3 py-1">Details</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="font-mono text-sm">TX-1Y2Z3A4B</td>
+                            <td class="font-semibold">Robert Wilson</td>
+                            <td><span class="badge badge-info">Refund</span></td>
+                            <td class="font-semibold">2,000 Birr</td>
+                            <td><span class="badge badge-success">Completed</span></td>
+                            <td>Mobile Money</td>
+                            <td class="font-mono text-sm">REF-001240</td>
+                            <td>2025-01-07 15:25</td>
+                            <td>
+                                <button class="btn-secondary text-xs px-3 py-1">Details</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Pagination -->
+            <div class="flex items-center justify-between mt-6 pt-6 border-t border-green-500/20">
+                <div class="text-sm opacity-60">
+                    Showing 1 to 7 of 8,456 transactions
+                </div>
+                <div class="flex space-x-2">
+                    <button class="btn-secondary px-3 py-1">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <button class="btn-primary px-3 py-1">1</button>
+                    <button class="btn-secondary px-3 py-1">2</button>
+                    <button class="btn-secondary px-3 py-1">3</button>
+                    <button class="btn-secondary px-3 py-1">...</button>
+                    <button class="btn-secondary px-3 py-1">120</button>
+                    <button class="btn-secondary px-3 py-1">
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Transaction Analytics -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            <!-- Transaction Types Chart -->
+            <div class="glass-card p-6 rounded-2xl hover-lift">
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h3 class="text-xl font-bold mb-1">Transaction Types</h3>
+                        <p class="text-sm opacity-60">Distribution by transaction type</p>
+                    </div>
+                </div>
+                <div class="chart-container" style="height: 300px;">
+                    <canvas id="typeChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Transaction Status Chart -->
+            <div class="glass-card p-6 rounded-2xl hover-lift">
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h3 class="text-xl font-bold mb-1">Transaction Status</h3>
+                        <p class="text-sm opacity-60">Success vs failure rates</p>
+                    </div>
+                </div>
+                <div class="chart-container" style="height: 300px;">
+                    <canvas id="statusChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="mt-12 pt-6 border-t border-green-500/20 text-center opacity-60">
+            <p class="text-sm">&copy; 2025 Equb MVP. All rights reserved. | Version 1.0.0</p>
+        </footer>
+    </main>
+
+    <script>
+        // Theme Toggle
+        const themeToggle = document.getElementById('themeToggle');
+        const body = document.body;
+
+        themeToggle.addEventListener('click', () => {
+            body.classList.toggle('light-mode');
+            localStorage.setItem('theme', body.classList.contains('light-mode') ? 'light' : 'dark');
+        });
+
+        // Load saved theme
+        if (localStorage.getItem('theme') === 'light') {
+            body.classList.add('light-mode');
+        }
+
+        // Mobile Menu Toggle
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const sidebar = document.getElementById('sidebar');
+
+        mobileMenuBtn.addEventListener('click', () => {
+            sidebar.classList.toggle('active');
+        });
+
+        // Close sidebar when clicking outside on mobile
+        document.addEventListener('click', (e) => {
+            if (window.innerWidth < 768) {
+                if (!sidebar.contains(e.target) && !mobileMenuBtn.contains(e.target)) {
+                    sidebar.classList.remove('active');
+                }
+            }
+        });
+
+        // Transaction Types Chart
+        const typeCtx = document.getElementById('typeChart').getContext('2d');
+        const typeChart = new Chart(typeCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Contribution', 'Payout', 'Withdrawal', 'Deposit', 'Fee', 'Refund'],
+                datasets: [{
+                    data: [45, 25, 15, 10, 3, 2],
+                    backgroundColor: [
+                        '#63d12f',
+                        '#49b11f',
+                        '#3b82f6',
+                        '#8b5cf6',
+                        '#f59e0b',
+                        '#ef4444'
+                    ],
+                    borderWidth: 0,
+                    hoverOffset: 10
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            color: '#94a3b8',
+                            padding: 15,
+                            font: {
+                                size: 12
+                            }
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(30, 41, 59, 0.95)',
+                        titleColor: '#63d12f',
+                        bodyColor: '#e2e8f0',
+                        borderColor: '#63d12f',
+                        borderWidth: 1,
+                        padding: 12,
+                        callbacks: {
+                            label: function(context) {
+                                return context.label + ': ' + context.parsed + '%';
+                            }
+                        }
+                    }
+                },
+                cutout: '70%'
+            }
+        });
+
+        // Transaction Status Chart
+        const statusCtx = document.getElementById('statusChart').getContext('2d');
+        const statusChart = new Chart(statusCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                datasets: [
+                    {
+                        label: 'Completed',
+                        data: [1200, 1350, 1420, 1550, 1680, 1850],
+                        backgroundColor: '#63d12f',
+                        borderRadius: 5,
+                    },
+                    {
+                        label: 'Pending',
+                        data: [80, 95, 110, 75, 90, 120],
+                        backgroundColor: '#f59e0b',
+                        borderRadius: 5,
+                    },
+                    {
+                        label: 'Failed',
+                        data: [25, 30, 40, 35, 45, 50],
+                        backgroundColor: '#ef4444',
+                        borderRadius: 5,
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: {
+                            color: '#94a3b8',
+                            padding: 15,
+                            font: {
+                                size: 12
+                            }
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(30, 41, 59, 0.95)',
+                        titleColor: '#63d12f',
+                        bodyColor: '#e2e8f0',
+                        borderColor: '#63d12f',
+                        borderWidth: 1,
+                        padding: 12,
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(99, 209, 47, 0.1)',
+                            drawBorder: false
+                        },
+                        ticks: {
+                            color: '#94a3b8'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        },
+                        ticks: {
+                            color: '#94a3b8'
+                        }
+                    }
+                }
+            }
+        });
+
+        // Set default dates for filters
+        const today = new Date();
+        const oneWeekAgo = new Date(today);
+        oneWeekAgo.setDate(today.getDate() - 7);
+        
+        document.getElementById('startDate').valueAsDate = oneWeekAgo;
+        document.getElementById('endDate').valueAsDate = today;
+
+        // Animate stats on scroll
+        const observerOptions = {
+            threshold: 0.5,
+            rootMargin: '0px 0px -100px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.stat-card').forEach(card => {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(20px)';
+            card.style.transition = 'all 0.6s ease';
+            observer.observe(card);
+        });
+    </script>
+</body>
+</html>

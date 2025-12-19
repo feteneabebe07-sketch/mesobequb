@@ -1,0 +1,27 @@
+RewriteEngine On
+
+# 1. FIX HTTPS REDIRECT (Remove the typo: 'mesobeequb')
+RewriteCond %{HTTPS} off
+RewriteCond %{HTTP_HOST} ^(www\.)?mesobequb\.com$ [NC]
+RewriteRule ^(.*)$ https://mesobequb.com/$1 [R=301,L]
+
+# 2. SERVE STATIC FILES FROM DJANGO STATIC FOLDER (MISSING IN YOUR FILE)
+RewriteCond %{REQUEST_URI} ^/static/
+RewriteCond /home/mesobequb/mesobequb/static%{REQUEST_URI} -f
+RewriteRule ^static/(.*)$ /home/mesobequb/mesobequb/static/$1 [L]
+
+# 3. PASS EVERYTHING ELSE TO DJANGO
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.*)$ /home/mesobequb/mesobequb/passenger_wsgi.py/$1 [L]
+
+# 4. CLOUDLINUX PASSENGER CONFIGURATION (KEEP THIS - DO NOT REMOVE)
+PassengerAppRoot "/home/mesobequb/mesobequb"
+PassengerBaseURI "/"
+PassengerPython "/home/mesobequb/virtualenv/mesobequb/3.12/bin/python"
+# DO NOT REMOVE. CLOUDLINUX PASSENGER CONFIGURATION END
+
+# DO NOT REMOVE OR MODIFY. CLOUDLINUX ENV VARS CONFIGURATION BEGIN
+<IfModule Litespeed>
+</IfModule>
+# DO NOT REMOVE OR MODIFY. CLOUDLINUX ENV VARS CONFIGURATION END

@@ -1,0 +1,508 @@
+{% extends "base.html" %}
+{% load static humanize %}
+
+{% block content %}
+    <!-- Main Content -->
+    <main class="main-content ml-0 lg:ml-64 p-4 lg:p-8 transition-all duration-300">
+        <div id="view-payments">
+            <!-- Top Bar -->
+            <div class="flex flex-wrap items-center justify-between mb-8 gap-4">
+                <div>
+                    <h2 class="text-3xl font-bold mb-2">Payments Management</h2>
+                    <p class="opacity-60">Manage and monitor all payment transactions</p>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <!-- Quick Stats -->
+                    <div class="glass-card px-4 py-2 rounded-xl">
+                        <div class="flex items-center space-x-2 text-sm">
+                            <i class="fas fa-sync-alt text-green-400"></i>
+                            <span>{{ pending_payments }} pending</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Refresh Button -->
+                    <button id="refreshPayments" class="glass-card p-3 rounded-xl cursor-pointer hover-lift">
+                        <i class="fas fa-redo text-xl"></i>
+                    </button>
+
+                    <!-- Theme Toggle -->
+                    <div class="toggle-switch" id="themeToggle"></div>
+                </div>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <!-- Total Payments -->
+                <div class="glass-card p-6 rounded-2xl stat-card hover-lift">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-14 h-14 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center icon-pulse">
+                            <i class="fas fa-credit-card text-white text-2xl"></i>
+                        </div>
+                        <span class="badge badge-success">+{{ today_payments }} today</span>
+                    </div>
+                    <h3 class="text-3xl font-bold mb-1">{{ total_payments|intcomma }}</h3>
+                    <p class="opacity-60 text-sm">Total Payments</p>
+                    <div class="progress-bar mt-3">
+                        <div class="progress-fill" style="width: 75%"></div>
+                    </div>
+                </div>
+
+                <!-- Completed Payments -->
+                <div class="glass-card p-6 rounded-2xl stat-card hover-lift">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-14 h-14 bg-gradient-to-br from-green-500 to-green-600 rounded-xl flex items-center justify-center icon-pulse">
+                            <i class="fas fa-check-circle text-white text-2xl"></i>
+                        </div>
+                        <span class="badge badge-success">{{ completed_percentage }}% rate</span>
+                    </div>
+                    <h3 class="text-3xl font-bold mb-1">{{ completed_payments|intcomma }}</h3>
+                    <p class="opacity-60 text-sm">Completed</p>
+                    <div class="progress-bar mt-3">
+                        <div class="progress-fill" style="width: {{ completed_percentage }}%"></div>
+                    </div>
+                </div>
+
+                <!-- Total Revenue -->
+                <div class="glass-card p-6 rounded-2xl stat-card hover-lift">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-14 h-14 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl flex items-center justify-center icon-pulse">
+                            <i class="fas fa-dollar-sign text-white text-2xl"></i>
+                        </div>
+                        <span class="badge badge-success">+{{ revenue_today|intcomma }} today</span>
+                    </div>
+                    <h3 class="text-3xl font-bold mb-1">Birr {{ total_revenue|intcomma }}</h3>
+                    <p class="opacity-60 text-sm">Total Revenue</p>
+                    <div class="progress-bar mt-3">
+                        <div class="progress-fill" style="width: 85%"></div>
+                    </div>
+                </div>
+
+                <!-- Failed Payments -->
+                <div class="glass-card p-6 rounded-2xl stat-card hover-lift">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-14 h-14 bg-gradient-to-br from-red-500 to-red-600 rounded-xl flex items-center justify-center icon-pulse">
+                            <i class="fas fa-exclamation-triangle text-white text-2xl"></i>
+                        </div>
+                        <span class="badge badge-danger">{{ failed_payments }} failed</span>
+                    </div>
+                    <h3 class="text-3xl font-bold mb-1">{{ pending_payments|intcomma }}</h3>
+                    <p class="opacity-60 text-sm">Pending</p>
+                    <div class="progress-bar mt-3">
+                        <div class="progress-fill" style="width: {% widthratio pending_payments total_payments 100 %}%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filters and Search -->
+            <div class="glass-card p-6 rounded-2xl mb-8">
+                <div class="flex flex-wrap gap-4 items-center justify-between">
+                    <div class="flex flex-wrap gap-4 items-center">
+                        <!-- Search -->
+                        <div class="relative">
+                            <input type="text" id="searchPayments" placeholder="Search payments by user, phone, equb, or reference ID..." 
+                                   class="bg-gray-700/50 border border-green-500/30 rounded-lg px-4 py-2 pl-10 text-white focus:outline-none focus:border-green-500 w-80">
+                            <i class="fas fa-search absolute left-3 top-3 opacity-60"></i>
+                        </div>
+
+                        <!-- Status Filter -->
+                        <select id="statusFilter" class="bg-gray-700/50 border border-green-500/30 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-green-500">
+                            <option value="">All Status</option>
+                            <option value="completed">Completed</option>
+                            <option value="pending">Pending</option>
+                            <option value="failed">Failed</option>
+                        </select>
+
+                        <!-- Date Filter -->
+                        <select id="dateFilter" class="bg-gray-700/50 border border-green-500/30 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-green-500">
+                            <option value="">All Time</option>
+                            <option value="today">Today</option>
+                            <option value="week">This Week</option>
+                            <option value="month">This Month</option>
+                        </select>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <button id="exportPayments" class="btn-secondary">
+                            <i class="fas fa-download mr-2"></i>Export
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payments Table -->
+            <div class="glass-card p-6 rounded-2xl hover-lift mb-8">
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h3 class="text-xl font-bold mb-1">Recent Payments</h3>
+                        <p class="text-sm opacity-60">Latest payment transactions and status</p>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span class="text-sm opacity-60" id="paymentsCount">Showing {{ payments|length }} payments</span>
+                    </div>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="custom-table">
+                        <thead>
+                            <tr>
+                                
+                                <th>Reference ID</th>
+                                <th>User</th>
+                                <th>Equb</th>
+                                <th>Round</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                                <th>Payment Date</th>
+                                <th>Payment Method</th>
+                            
+                                
+                            </tr>
+                        </thead>
+                        <tbody id="paymentsTableBody">
+    {% if payments %}
+        {% for payment in payments %}
+        <tr>
+            
+            <td class="font-mono text-sm">
+                {% if payment.reference_id %}
+                    <span class="bg-gray-700/50 px-2 py-1 rounded text-xs">{{ payment.reference_id|truncatechars:12 }}</span>
+                {% else %}
+                    <span class="text-xs opacity-60">No reference</span>
+                {% endif %}
+            </td>
+            <td>
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-green-500/20 rounded-full flex items-center justify-center">
+                        <i class="fas fa-user text-green-400 text-xs"></i>
+                    </div>
+                    <div>
+                        <p class="font-semibold text-sm">{{ payment.membership.user.full_name }}</p>
+                        <p class="text-xs opacity-60">{{ payment.membership.user.email }}</p>
+                    </div>
+                </div>
+            </td>
+            <td class="font-semibold">{{ payment.membership.equb.name_en }}</td>
+            <td>
+                <span class="badge badge-info">Round {{ payment.round_number }}</span>
+            </td>
+            <td class="font-semibold">Birr {{ payment.amount|intcomma }}</td>
+            <td>
+                {% if payment.status == 'completed' %}
+                    <span class="badge badge-success">Completed</span>
+                {% elif payment.status == 'pending' %}
+                    <span class="badge badge-warning">Pending</span>
+                {% elif payment.status == 'failed' %}
+                    <span class="badge badge-danger">Failed</span>
+                {% endif %}
+            </td>
+            <td>
+                <div class="text-sm">
+                    <div>{{ payment.payment_date|date:"M j, Y" }}</div>
+                    <div class="text-xs opacity-60">{{ payment.payment_date|date:"g:i A" }}</div>
+                </div>
+            </td>
+            <!-- ADD THIS PAYMENT METHOD COLUMN -->
+            <td>
+                {% if payment.payment_method %}
+                    <span class="badge badge-secondary">{{ payment.payment_method|title }}</span>
+                {% else %}
+                    <span class="text-xs opacity-60">Not specified</span>
+                {% endif %}
+            </td>
+            <td>
+                <div class="text-sm">
+                    <div>{{ payment.due_date|date:"M j, Y" }}</div>
+                    <div class="text-xs opacity-60">{{ payment.due_date|date:"g:i A" }}</div>
+                </div>
+            </td>
+            <td>
+                <div class="flex space-x-2">
+                    {% if payment.status == 'pending' %}
+                        <button class="text-green-400 hover:text-green-300 transition-colors mark-completed" data-payment-id="{{ payment.id }}">
+                            <i class="fas fa-check-circle"></i>
+                        </button>
+                    {% endif %}
+                    
+                </div>
+            </td>
+        </tr>
+        {% endfor %}
+    {% else %}
+        <!-- Update colspan from 10 to 11 since we added a column -->
+        <tr>
+            <td colspan="11" class="text-center py-8 opacity-60">
+                <i class="fas fa-credit-card text-2xl mb-2 block"></i>
+                No payments found
+            </td>
+        </tr>
+    {% endif %}
+</tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                {% if payments.has_other_pages %}
+                <div class="flex justify-between items-center mt-6">
+                    <div class="text-sm opacity-60">
+                        Showing {{ payments.start_index }} - {{ payments.end_index }} of {{ payments.paginator.count }} payments
+                    </div>
+                    <div class="flex space-x-2">
+                        {% if payments.has_previous %}
+                            <a href="?page={{ payments.previous_page_number }}" class="glass-card px-4 py-2 rounded-lg hover-lift">
+                                <i class="fas fa-chevron-left"></i>
+                            </a>
+                        {% endif %}
+                        
+                        {% for num in payments.paginator.page_range %}
+                            {% if payments.number == num %}
+                                <span class="glass-card px-4 py-2 rounded-lg bg-green-500/20 border border-green-500">{{ num }}</span>
+                            {% else %}
+                                <a href="?page={{ num }}" class="glass-card px-4 py-2 rounded-lg hover-lift">{{ num }}</a>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        {% if payments.has_next %}
+                            <a href="?page={{ payments.next_page_number }}" class="glass-card px-4 py-2 rounded-lg hover-lift">
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+          
+        </div>
+
+        <!-- Footer -->
+        <footer class="mt-12 pt-6 border-t border-green-500/20 text-center opacity-60">
+            <p class="text-sm">&copy; 2025 Zemen Equb. All rights reserved. | Version 1.0.0</p>
+            <p class="text-xs mt-1">Last updated: {% now "F j, Y g:i A" %}</p>
+        </footer>
+    </main>
+
+    <!-- Payment Details Modal -->
+    <div id="paymentModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+        <div class="glass-card p-6 rounded-2xl w-full max-w-2xl mx-4">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold">Payment Details</h3>
+                <button id="closeModal" class="text-gray-400 hover:text-white">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <div id="modalContent" class="space-y-4">
+                <!-- Content will be loaded via AJAX -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Theme Toggle
+        const themeToggle = document.getElementById('themeToggle');
+        if (themeToggle) {
+            themeToggle.addEventListener('click', () => {
+                document.body.classList.toggle('light-mode');
+                localStorage.setItem('theme', document.body.classList.contains('light-mode') ? 'light' : 'dark');
+            });
+        }
+
+        // Refresh Button
+        document.getElementById('refreshPayments')?.addEventListener('click', () => {
+            window.location.reload();
+        });
+
+        // Payment Status Chart
+        const statusCtx = document.getElementById('statusChart');
+        if (statusCtx) {
+            new Chart(statusCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Completed', 'Pending', 'Failed'],
+                    datasets: [{
+                        data: [{{ completed_payments }}, {{ pending_payments }}, {{ failed_payments }}],
+                        backgroundColor: [
+                            '#63d12f',
+                            '#fbbf24',
+                            '#ef4444'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+
+        // Revenue Chart
+        const revenueCtx = document.getElementById('revenueChart');
+        if (revenueCtx) {
+            new Chart(revenueCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [{
+                        label: 'Daily Revenue (ETB)',
+                        data: [12000, 19000, 15000, 25000, 22000, 18000, 21000],
+                        borderColor: '#63d12f',
+                        backgroundColor: 'rgba(99, 209, 47, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        // Modal functionality
+        const modal = document.getElementById('paymentModal');
+        const closeModal = document.getElementById('closeModal');
+
+        closeModal?.addEventListener('click', () => {
+            modal.classList.add('hidden');
+        });
+
+        // View payment details
+        document.querySelectorAll('.view-details').forEach(button => {
+            button.addEventListener('click', async (e) => {
+                const paymentId = e.target.closest('button').dataset.paymentId;
+                try {
+                    const response = await fetch(`/admin-portal/api/payments/${paymentId}/`);
+                    const data = await response.json();
+                    console.log(data);
+                    
+                    if (data.success) {
+                        document.getElementById('modalContent').innerHTML = `
+                            <div class="grid grid-cols-2 gap-4">
+                                
+                                <div>
+                                    <label class="text-sm opacity-60">Amount</label>
+                                    <p class="font-semibold">Birr ${data.payment.amount}</p>
+                                </div>
+                                <div>
+                                    <label class="text-sm opacity-60">Status</label>
+                                    <span class="badge ${data.payment.status === 'completed' ? 'badge-success' : data.payment.status === 'pending' ? 'badge-warning' : 'badge-danger'}">
+                                        ${data.payment.status}
+                                    </span>
+                                </div>
+                                <div>
+                                    <label class="text-sm opacity-60">Round</label>
+                                    <p class="font-semibold">${data.payment.round_number}</p>
+                                </div>
+                                <div class="col-span-2">
+                                    <label class="text-sm opacity-60">User</label>
+                                    <p class="font-semibold">${data.payment.user_name} (${data.payment.user_email})</p>
+                                </div>
+                                <div class="col-span-2">
+                                    <label class="text-sm opacity-60">Equb</label>
+                                    <p class="font-semibold">${data.payment.equb_name}</p>
+                                </div>
+                                <div>
+                                    <label class="text-sm opacity-60">Payment Date</label>
+                                    <p class="font-semibold">${new Date(data.payment.payment_date).toLocaleString()}</p>
+                                </div>
+                                <label class="text-sm opacity-60">Payment Method</label>
+                                    <p class="font-semibold">${data.payment.payment_method}</p>
+                                </div>
+                               
+                                ${data.payment.reference_id ? `
+                                <div class="col-span-2">
+                                    <label class="text-sm opacity-60">Reference ID</label>
+                                    <p class="font-mono text-sm bg-gray-700/50 px-3 py-2 rounded">${data.payment.reference_id}</p>
+                                </div>
+                                ` : ''}
+                            </div>
+                        `;
+                        modal.classList.remove('hidden');
+                    }
+                } catch (error) {
+                    console.error('Error fetching payment details:', error);
+                }
+            });
+        });
+
+        // Mark as completed
+        document.querySelectorAll('.mark-completed').forEach(button => {
+            button.addEventListener('click', async (e) => {
+                const paymentId = e.target.closest('button').dataset.paymentId;
+                if (confirm('Are you sure you want to mark this payment as completed?')) {
+                    try {
+                        const response = await fetch(`/admin-portal/api/payments/${paymentId}/complete/`, {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRFToken': '{{ csrf_token }}',
+                                'Content-Type': 'application/json'
+                            }
+                        });
+                        const data = await response.json();
+                        
+                        if (data.success) {
+                            alert('Payment marked as completed!');
+                            window.location.reload();
+                        } else {
+                            alert('Error: ' + data.message);
+                        }
+                    } catch (error) {
+                        console.error('Error updating payment:', error);
+                        alert('Error updating payment');
+                    }
+                }
+            });
+        });
+
+        // Export functionality
+        document.getElementById('exportPayments')?.addEventListener('click', () => {
+            window.location.href = '/admin-portal/api/payments/export/';
+        });
+
+        // Search functionality with debouncing
+        let searchTimeout;
+        document.getElementById('searchPayments')?.addEventListener('input', (e) => {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+                const searchValue = e.target.value;
+                const statusFilter = document.getElementById('statusFilter').value;
+                const dateFilter = document.getElementById('dateFilter').value;
+                
+                let url = `?search=${encodeURIComponent(searchValue)}`;
+                if (statusFilter) url += `&status=${statusFilter}`;
+                if (dateFilter) url += `&date_range=${dateFilter}`;
+                
+                window.location.href = url;
+            }, 500);
+        });
+
+        // Filter change handlers
+        document.getElementById('statusFilter')?.addEventListener('change', updateFilters);
+        document.getElementById('dateFilter')?.addEventListener('change', updateFilters);
+
+        function updateFilters() {
+            const searchValue = document.getElementById('searchPayments').value;
+            const statusFilter = document.getElementById('statusFilter').value;
+            const dateFilter = document.getElementById('dateFilter').value;
+            
+            let url = '?';
+            if (searchValue) url += `search=${encodeURIComponent(searchValue)}&`;
+            if (statusFilter) url += `status=${statusFilter}&`;
+            if (dateFilter) url += `date_range=${dateFilter}&`;
+            
+            // Remove trailing & if present
+            if (url.endsWith('&')) url = url.slice(0, -1);
+            
+            window.location.href = url;
+        }
+    </script>
+{% endblock %}
